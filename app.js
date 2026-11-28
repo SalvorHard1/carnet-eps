@@ -1,5 +1,5 @@
 'use strict';
-const VERSION_APP = '1.72.0'; // garder identique à VERSION dans sw.js
+const VERSION_APP = '1.77.1'; // garder identique à VERSION dans sw.js
 
 const $ = (s, racine = document) => racine.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -813,7 +813,7 @@ function dessinerVue(c) {
   if (ui.vue === 'agenda') { v.innerHTML = htmlAgenda(); apresAgenda(); return; } // (toutes les classes : agenda.js)
   if (ui.vue === 'baremes') { v.innerHTML = htmlBaremes(); return; } // (bibliothèque, sans classe : baremes.js)
   if (ui.vue === 'pp') { v.innerHTML = htmlPP(); return; } // (la classe dont on est professeur principal : pp.js)
-  if (ui.vue === 'ressources') { v.innerHTML = htmlRessources(c); return; } // (carnet École : idées d'activités et fiches à imprimer, ressources.js)
+  if (ui.vue === 'ressources') { v.innerHTML = avecEcole() ? htmlRessources(c) : htmlRessourcesSciences(c); return; } // (idées d'activités et fiches à imprimer : ressources.js (École), ressourcessciences.js (SVT))
   if (!c) {
     v.innerHTML = `
       <div class="vide">
@@ -1501,7 +1501,7 @@ function majPastille() {
   // sur cet appareil (clé, dossier, Drive : enregistrement.js).
   const m = Donnees.meta(), x = destEnr();
   const [etat, texte, info] =
-    etatAuto === 'encours' ? ['encours', 'Enregistrement…', `Enregistrement ${x.sur} en cours`]
+    etatAuto === 'encours' || actionCleEnCours ? ['encours', 'Enregistrement…', `Enregistrement ${x.sur} en cours`]
     : aDeplacerTablette() && m.modifieLe <= m.dernierEnvoi ? ['attente', 'À déplacer', `Le fichier est dans Téléchargements : déplace-le ${x.sur}, puis dis-le dans le menu Enregistrer`]
     : !m.dernierEnvoi ?['jamais', 'Enregistrer', `Ce carnet n’est encore que dans ce navigateur — cliquer pour l’enregistrer (${ui.destination ? x.nom : 'clé, dossier ou Drive'}) ou récupérer un carnet`]
     : m.modifieLe <= m.dernierEnvoi ? ['ok', 'Enregistré', `Tout est enregistré ${x.sur} — dernier enregistrement : ` + dateHeure(m.dernierEnvoi)]
@@ -2405,6 +2405,9 @@ async function importerTexte(texte, { sauvegarde = false } = {}) {
   }
 }
 
+// (Clé qui ne répond pas : l'étape bloquée, en plus du message général.)
+const detailDelai = e => (/ne répond pas/.test(e?.message) ? '\n' + e.message : '');
+
 // Ordinateur : lit carnet-eps.json dans le dossier de la clé, fusionne, puis réécrit le tout
 // (avec, sur demande, une copie datée dans « Sauvegardes »).
 async function synchroniser(dossier, { silencieux = false, copie = false, annexes: avecAnnexes = true } = {}) {
@@ -2414,8 +2417,8 @@ async function synchroniser(dossier, { silencieux = false, copie = false, annexe
   try {
     h = await Cle.fichierCarnet(dossier);
     texte = await Cle.lire(h);
-  } catch {
-    throw new Error(`Dossier introuvable : ${x.verifier}.`);
+  } catch (e) {
+    throw new Error(`Dossier introuvable : ${x.verifier}.${detailDelai(e)}`);
   }
   // Clé USB seulement : relecture après écriture, carnet abîmé repris, message de retrait.
   const surCle = destinationActive() === 'cle';
@@ -2482,7 +2485,7 @@ async function synchroniser(dossier, { silencieux = false, copie = false, annexe
     if (copie) nomCopie = await Cle.copieDatee(dossier, sortie, { verifier: surCle });
   } catch (e) {
     if (e instanceof Cle.ErreurRelecture) throw new Error('⚠ Le fichier écrit sur la clé n’est pas correct. Ne retire pas la clé et touche à nouveau « Enregistrer ».');
-    throw new Error(`Impossible d’écrire ${x.sur} (${x.verifier} ; protégé en écriture ?).`);
+    throw new Error(`Impossible d’écrire ${x.sur} (${x.verifier} ; protégé en écriture ?).${detailDelai(e)}`);
   }
   let supprimes = 0;
   if (copie) {
@@ -2690,6 +2693,7 @@ async function choisirDossierCle() {
 // (une fois le carnet déverrouillé dans la session et l'accès au fichier autorisé).
 let minuteurAuto = null;
 let etatAuto = null; // null | 'encours' | 'erreur'
+let actionCleEnCours = false; // Enregistrer / Récupérer lancé à la main (actionCle)
 // Tablette dont le navigateur ouvre les dossiers (Chrome Android récent) : elle fonctionne comme un ordinateur,
 // mais la clé n'y reste pas branchée et l'autorisation du dossier se perd dès que l'appli est fermée.
 // L'enregistrement automatique y échoue donc souvent sans bruit : on la traite comme une tablette pour les rappels.
@@ -2909,11 +2913,15 @@ function ouvrirMenuCle(ouvrir) {
 }
 
 // Pendant la lecture / l'écriture de la clé, le bouton 🔑 montre que ça travaille.
+// (Tant que ça travaille, un nouveau rendu garde le bouton bleu : avant, il repassait orange tout en restant
+// désactivé, et le toucher ne faisait plus rien.)
 async function actionCle(action) {
+  if (actionCleEnCours) return toast('Enregistrement déjà en cours… patiente quelques secondes.');
   const b = $('#btn-sauver');
+  actionCleEnCours = true;
   b.disabled = true;
-  b.className = 'sauver etat-encours';
-  try { await action(); } finally { b.disabled = false; majPastille(); }
+  majPastille();
+  try { await action(); } finally { actionCleEnCours = false; b.disabled = false; majPastille(); }
 }
 
 $('#menu-cle').addEventListener('click', e => {
@@ -3165,6 +3173,33 @@ async function boutonVersion() {
 /* ---------- Nouveautés : montrées une fois par appareil, après une mise à jour ---------- */
 
 const NOUVEAUTES = [
+  { version: '1.77.0', titre: 'Ressources de SVT : plus de choix pour chaque partie du programme', discipline: ['svt'], points: [
+    '<b>11 nouvelles activités</b> : microfossiles de la crise Crétacé-Paléocène, hormones et activité sexuelle chez plusieurs mammifères, microbiote et fibres, pictogrammes de danger, matériel biologique, production végétale ou animale, engrais NPK, commande hormonale des testicules, contraception masculine, éléphantes d’Addo (dérive génétique), chants de rainettes (spéciation).',
+    '<b>4 nouvelles évaluations types</b> sur 20 avec grille : crise Crétacé-Paléocène, circuit de la récompense, microbiote et masse grasse, fertilisation raisonnée.',
+    'Chaque thématique du programme de seconde propose maintenant au moins trois ressources. Chacune s’appuie sur une ressource Eduscol ou académique citée sur sa carte (Amiens, Versailles, Lyon, Nancy-Metz).',
+  ] },
+  { version: '1.76.0', titre: 'Ressources de SVT : chercher par programme', discipline: ['svt'], points: [
+    'Nouvelle entrée <b>« Par programme »</b> : choisis une partie du programme de seconde (thème, partie, intitulés officiels comme « Sédimentation et milieux de sédimentation ») et retrouve ses activités et ses évaluations.',
+    '<b>10 nouvelles activités</b> : roches détritiques et paléo-environnement, altération selon la roche et le climat, matériaux de construction, êtres vivants du sol, gène SrY et puberté, hormones et pilule, circuit de la récompense, sélection sexuelle, dérive génétique (vraie simulation), crises biologiques.',
+    '<b>5 nouvelles évaluations types</b> sur 20 avec grille : carotte de forage, recul d’une falaise, vers de terre et fertilité, hormones et contraception, chant des rainettes.',
+    'Chaque partie du programme a maintenant au moins une activité. Sources : Eduscol et sites académiques en libre accès (Amiens, Normandie, Toulouse), indiquées sur chaque carte.',
+  ] },
+  { version: '1.75.0', titre: 'Ressources de SVT : évaluations types et nouvelles activités', discipline: ['svt'], points: [
+    '<b>5 évaluations types</b> de seconde : barème sur 20, note en haut de la copie, corrigé détaillé et <b>grille de compétences</b> (degrés 1 à 4).',
+    '<b>12 nouvelles activités</b> : presque toutes les compétences de seconde ont maintenant au moins deux propositions (texte argumenté ou explicatif, tableau, histogramme, dessin d’observation, sécurité, projet…).',
+    'Filtre « Activités / Évaluations types » ; critères de réussite sur les fiches. Sources : Eduscol et sites académiques en libre accès (Amiens, Guyane, Lyon), indiqués sur chaque carte.',
+  ] },
+  { version: '1.74.0', titre: 'Nouvel onglet Ressources : des activités de SVT pour la seconde', discipline: ['svt'], points: [
+    'Choisis le niveau puis la <b>compétence travaillée</b> : le carnet propose des activités, toutes tirées de ressources <b>Eduscol</b> (la source est sur chaque carte).',
+    '« Préparer le sujet » fabrique la <b>fiche élève</b> avec de nouvelles données à chaque fois (jusqu’à 4 versions), une <b>version guidée</b> avec des coups de pouce et le <b>corrigé</b>.',
+    '9 activités pour commencer, sur les trois thèmes de seconde : ADN, métabolisme des levures, biodiversité, sédiments, agrosystèmes, microbiote… D’autres arriveront.',
+  ] },
+  { version: '1.73.0', titre: 'Appréciations : l’appli retient tes habitudes', discipline: ['eps'], points: [
+    'Une <b>phrase que tu supprimes</b> (ou l’objectif que tu effaces d’une fin) n’est plus proposée à cet élève, puis à personne dès que tu le refais chez un 2e élève.',
+    'Les tournures que tu <b>copies</b> ou <b>reportes sur École Directe</b> passent en tête de 🎲 Autre formulation (deux fois sur trois : la troisième t’en fait découvrir d’autres).',
+    'Sous chaque appréciation : 🧠 corrigée d’après tes corrections, ★ tournure habituelle, ✦ tournure nouvelle. Survole-les pour le détail.',
+    'Nouvelles tournures d’après tes appréciations (« Je compte sur lui au prochain trimestre ! », « qu’elle garde ce cap »), parfois « en EPS » au lieu de l’activité ; plus de « se poser », « travailler dans le calme » ni « trouver davantage d’envie ».',
+  ] },
   { version: '1.72.0', titre: 'Appréciations : plus de tournures', discipline: ['svt', 'pc'], points: [
     '🎲 <b>Autre formulation</b> propose beaucoup plus de phrases : travail régulier ou irrégulier, leçons, bonne volonté, « il est urgent de réagir »…',
     'L’<b>attitude</b> est proposée d’après la moyenne quand aucun critère d’engagement n’est relevé (7/20 → 1, 11/20 → 2, 14/20 → 3, 17/20 → 4). Touche la pastille pour la changer.',

@@ -119,7 +119,7 @@ function ouvrirRideau(bouton) {
 }
 
 function fermerRideau() {
-  $('#rideau-onglets')?.remove();
+  document.getElementById('rideau-onglets')?.remove(); // (sans $ d'app.js : un redimensionnement peut arriver avant son chargement)
   document.querySelectorAll('[data-rideau][aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
 }
 
@@ -129,7 +129,7 @@ document.addEventListener('click', e => {
   if (b) return ouvrirRideau(b);
   if (!e.target.closest?.('#rideau-onglets')) fermerRideau();
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#rideau-onglets')) fermerRideau(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('rideau-onglets')) fermerRideau(); });
 addEventListener('resize', () => { fermerRideau(); const n = document.getElementById('onglets-compact'); if (n) marquerSuiteOnglets(n); });
 document.getElementById('onglets-compact')?.addEventListener('scroll', e => marquerSuiteOnglets(e.target), { passive: true });
 // Tablette tournée, fenêtre agrandie… : la barre s'adapte. (addListener : anciens Safari.)

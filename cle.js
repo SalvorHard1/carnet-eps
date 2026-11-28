@@ -15,6 +15,18 @@ const Cle = (() => {
   class ErreurRelecture extends Error {} // le fichier relu n'est pas celui qu'on vient d'écrire
   class ErreurCarnetAbime extends Error {} // carnet illisible, vu pendant un enregistrement automatique
 
+  // Une clé lente, en veille ou retirée peut laisser une lecture / écriture sans réponse : le bouton « Enregistrer »
+  // restait alors bleu pour toujours. Au-delà du délai, on abandonne avec un message (la clé est à vérifier).
+  const DELAI_FICHIER = 30000;
+  // quoi : l'étape, écrite dans le message (pour savoir laquelle bloque).
+  function avecDelai(promesse, quoi = '', ms = DELAI_FICHIER) {
+    let minuteur;
+    const delai = new Promise((_, rejeter) => {
+      minuteur = setTimeout(() => rejeter(new Error(`La clé (ou le dossier) ne répond pas${quoi ? ` (${quoi})` : ''}.`)), ms);
+    });
+    return Promise.race([promesse, delai]).finally(() => clearTimeout(minuteur));
+  }
+
   // Version de l'appli qui écrit le carnet (VERSION_APP, app.js) et comparaison « 1.2.0 » > « 0.159.0 ».
   const versionAppli = () => (typeof VERSION_APP === 'string' ? VERSION_APP : '');
   function compareVersions(a, b) {
@@ -141,7 +153,7 @@ const Cle = (() => {
   const estDossierCopies = dossier => dossier.name.toLowerCase() === 'sauvegardes';
 
   // Le carnet principal, toujours au même nom dans le dossier choisi.
-  const fichierCarnet = dossier => dossier.getFileHandle(NOM_FICHIER, { create: true });
+  const fichierCarnet = dossier => avecDelai(dossier.getFileHandle(NOM_FICHIER, { create: true }), 'ouverture de carnet-eps.json');
 
   // Nom des copies datées que l'ordinateur range dans « Sauvegardes ».
   const MOTIF_COPIE = /^carnet-eps_(\d{4})-(\d{2})-(\d{2})_(\d{2})h(\d{2})\.json$/;
@@ -156,16 +168,22 @@ const Cle = (() => {
   // faites par l'ordinateur (simples doubles de carnet-eps.json).
   // Les fichiers de la tablette posés par erreur dans un sous-dossier (ex. « Download » copié tel quel depuis
   // la tablette) sont repris aussi (un niveau de sous-dossier, seulement les carnet-eps-tablette_….json).
+  // (Facultatif : si le dossier tarde à répondre, on garde ce qui a été trouvé et l'enregistrement continue.)
   async function autresCarnets(dossier) {
-    const trouves = [], sousDossiers = [];
+    const trouves = [];
+    try { await avecDelai(chercherAutresCarnets(dossier, trouves), 'recherche des autres carnets du dossier', 2 * DELAI_FICHIER); } catch (e) { console.warn(e); }
+    return trouves;
+  }
+  async function chercherAutresCarnets(dossier, trouves) {
+    const sousDossiers = [];
     const parcourir = async (rep, prefixe, seulementTablette = false) => {
       for await (const [nom, h] of rep.entries()) {
         if (!prefixe && h.kind === 'directory' && nom.toLowerCase() !== 'sauvegardes') { sousDossiers.push([nom, h]); continue; }
         if (seulementTablette && !estFichierTablette(nom)) continue;
         if (h.kind !== 'file' || !/\.json$/i.test(nom) || (!prefixe && nom === NOM_FICHIER) || MOTIF_COPIE.test(nom) || MOTIF_ABIME.test(nom)) continue;
         try {
-          const f = await h.getFile();
-          const texte = await f.text();
+          const f = await avecDelai(h.getFile(), 'lecture de ' + prefixe + nom, 10000);
+          const texte = await avecDelai(f.text(), 'lecture de ' + prefixe + nom, 10000);
           if (JSON.parse(texte).app !== APP) continue;
           trouves.push({ nom: prefixe + nom, fichier: nom, rep, texte, date: dateCarnet(texte) || new Date(f.lastModified).toISOString() });
         } catch { /* pas un carnet */ }
@@ -238,18 +256,23 @@ const Cle = (() => {
   }
 
   async function autoriser(h) {
-    if ((await h.queryPermission({ mode: 'readwrite' })) === 'granted') return true;
+    if ((await avecDelai(h.queryPermission({ mode: 'readwrite' }), 'autorisation du dossier')) === 'granted') return true;
     return (await h.requestPermission({ mode: 'readwrite' })) === 'granted';
   }
 
   async function lire(h) {
-    return (await h.getFile()).text();
+    return avecDelai((async () => (await h.getFile()).text())(), 'lecture de ' + h.name);
   }
 
   async function ecrire(h, texte) {
-    const flux = await h.createWritable();
-    await flux.write(texte);
-    await flux.close();
+    const flux = await avecDelai(h.createWritable(), 'préparation de l’écriture de ' + h.name);
+    try {
+      await avecDelai(flux.write(texte), 'écriture de ' + h.name);
+      await avecDelai(flux.close(), 'fin de l’écriture de ' + h.name);
+    } catch (e) {
+      flux.abort?.().catch(() => {}); // (le fichier d'origine reste tel quel : rien n'est à moitié écrit)
+      throw e;
+    }
   }
 
   // Le fichier a-t-il la forme complète d'un carnet ? (Sans mot de passe : seule l'enveloppe est regardée.)

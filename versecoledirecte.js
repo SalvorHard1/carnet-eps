@@ -59,6 +59,8 @@ async function apprVersEcoleDirecte(c, periode, eleves, r) {
     t.value = texte; document.body.append(t); t.select();
     document.execCommand('copy'); t.remove();
   }
+  // (Tournures reportées = tournures que tu utilises : l'appli les proposera en premier, voir preferencesAppr.)
+  for (const el of eleves) noterUtiliseAppr(el, periode, eleves, r);
   const aRelire = fiches.filter(f => !f.manuel).length;
   return `${fiches.length} appréciations prêtes ✔${aRelire ? ` (${aRelire} proposées par l’appli, à relire)` : ''}. Ne colle pas encore : clique d’abord sur l’icône de Passerelle, dans École Directe.`;
 }

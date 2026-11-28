@@ -157,7 +157,8 @@ function apprisAppr() {
     if (!el) continue;
     const noms = [el.prenom, el.nom, ...String(el.prenom || '').split(/[\s-]+/)].filter(x => x && x.length > 1);
     for (const h of diffMotsAppr(s.base, s.texte)) {
-      if ((!h.de.length && !h.vers.length) || h.de.length > 4 || h.vers.length > 4) continue;
+      // (Jusqu'à 4 mots remplacés ; un morceau seulement retiré peut aller jusqu'à 8 mots : « pour se poser en cours ».)
+      if ((!h.de.length && !h.vers.length) || h.de.length > (h.vers.length ? 4 : 8) || h.vers.length > 4) continue;
       let hDe = h.de, hVers = h.vers;
       // Mot retiré ou ajouté : appris avec le mot inchangé qui suit (sinon celui qui précède), jamais seul
       // (« bon » retiré partout abîmerait « de bons résultats »).
@@ -185,8 +186,64 @@ function apprisAppr() {
 }
 // Toutes les disciplines apprennent (l'École l'a eu d'abord : profil().appreciations.apprendre).
 const apprendAppr = () => profil().appreciations?.apprendre ?? true;
+
+/* ---------- Tes habitudes : tournures gardées, tournures retirées (style « Liées », v1.73) ----------
+   Chaque phrase proposée garde la clé de son modèle (voir redigerLieesAppr › marquer). L'appli retient, sans rien envoyer :
+   - les tournures que tu UTILISES : quand tu copies une appréciation (📋 Copier, Copier toutes, Reporter sur École
+     Directe), les modèles de ses phrases sont notés dans l'appréciation (champ `utilise`, un par élève et par période) ;
+     un modèle gardé chez deux élèves au moins, toutes classes confondues, passe en tête de « 🎲 Autre formulation » ;
+   - les tournures que tu RETIRES : quand tu réécris le texte, une phrase proposée dont il ne reste presque rien (ou un
+     objectif effacé de la fin : « Je compte sur lui pour se poser en cours » → « Je compte sur lui ») est écartée
+     chez cet élève, puis partout dès un 2e élève. (Un texte réécrit entièrement ne compte pas : rien n'a été gardé.) */
+const motsCleAppr = t => String(t || '').toLocaleLowerCase('fr').replace(/[^\p{L}’'-]+/gu, ' ').split(' ').map(w => w.replace(/^[a-zà-ÿ]?[’']/, '')).filter(w => w.length > 2);
+// Part des mots d'un morceau encore présents dans le texte (0 à 1).
+function resteAppr(morceau, texte) {
+  const m = motsCleAppr(morceau), t = new Set(motsCleAppr(texte));
+  return m.length ? m.filter(w => t.has(w)).length / m.length : 1;
+}
+const normMotsAppr = t => ' ' + motsCleAppr(t).join(' ') + ' ';
+// Clés des modèles retirés par l'enseignant dans une appréciation réécrite.
+function rejetsCorrectionAppr(s) {
+  const pieces = Array.isArray(s.baseModeles) ? s.baseModeles : [];
+  if (!pieces.length || !pieces.some(p => resteAppr(p.t, s.texte) >= 0.5)) return [];
+  const rejets = [];
+  for (const p of pieces) {
+    if (resteAppr(p.t, s.texte) < 0.5) rejets.push(...p.k.filter(k => !k.startsWith('B:')).map(k => [k, p.t]));
+    else for (const k of p.k.filter(x => x.startsWith('B:'))) if (!normMotsAppr(s.texte).includes(normMotsAppr(k.slice(2)))) rejets.push([k, k.slice(2)]);
+  }
+  return rejets;
+}
+let cachePrefsAppr = { cle: null, val: null };
+// → { compte: Map(clé → nombre d'appréciations utilisées), total, rejets: Map(clé → { eleves: Set, ex: exemple }) }
+function preferencesAppr() {
+  const cle = Donnees.meta().modifieLe + '|' + disciplineActive();
+  if (cachePrefsAppr.cle === cle) return cachePrefsAppr.val;
+  const compte = new Map(), rejets = new Map();
+  let total = 0;
+  if (apprendAppr()) {
+    for (const s of Donnees.liste('suivis', x => estSuiviAppr(x) && Array.isArray(x.utilise) && x.utilise.length)) {
+      total++;
+      for (const k of new Set(s.utilise)) compte.set(k, (compte.get(k) || 0) + 1);
+    }
+    for (const s of correctionsAppr()) for (const [k, ex] of rejetsCorrectionAppr(s)) {
+      if (!rejets.has(k)) rejets.set(k, { eleves: new Set(), ex });
+      rejets.get(k).eleves.add(s.eleveId);
+    }
+  }
+  cachePrefsAppr = { cle, val: { compte, total, rejets } };
+  return cachePrefsAppr.val;
+}
+// Appréciation copiée ou reportée : les modèles de ses phrases encore présentes sont notés comme utilisés.
+function noterUtiliseAppr(el, periode, eleves, r) {
+  if (!apprendAppr() || !el) return;
+  const { enreg, propose, manuel, texte } = appreciationEleve(el, periode, eleves, r);
+  const pieces = manuel ? (enreg?.baseModeles || []) : (propose.modeles || []);
+  const cles = [...new Set(pieces.filter(p => !manuel || resteAppr(p.t, texte) >= 0.5).flatMap(p => p.k))];
+  if (cles.length && JSON.stringify(cles) !== JSON.stringify(enreg?.utilise || [])) ecrireAppr(el.id, periode, { utilise: cles });
+}
 // Remplacements appris, appliqués à une proposition (mots entiers ; aussi avec une majuscule en début de phrase).
-function appliquerApprisAppr(texte, r, eleveId) {
+// (faits : liste facultative, reçoit les remplacements réellement faits, montrés sous la carte « 🧠 ».)
+function appliquerApprisAppr(texte, r, eleveId, faits = null) {
   if (!apprendAppr() || !texte) return texte;
   const { tous, parEleve } = apprisAppr(), oublis = new Set(r.oublis || []);
   const liste = [...(parEleve.get(eleveId) || []), ...tous].filter(x => !oublis.has(x.cle));
@@ -195,9 +252,10 @@ function appliquerApprisAppr(texte, r, eleveId) {
     if (fait.has(de)) continue;
     fait.add(de);
     const echap = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const maj = s => s[0].toLocaleUpperCase('fr') + s.slice(1);
+    const maj = s => s[0].toLocaleUpperCase('fr') + s.slice(1), avant = texte;
     texte = texte.replace(new RegExp(`(?<![\\p{L}’'-])${echap(de)}(?![\\p{L}-])`, 'gu'), vers);
     if (de[0] !== maj(de)[0]) texte = texte.replace(new RegExp(`(?<![\\p{L}’'-])${echap(maj(de))}(?![\\p{L}-])`, 'gu'), maj(vers));
+    if (faits && texte !== avant) faits.push({ de, vers });
   }
   return texte;
 }
@@ -221,10 +279,24 @@ function htmlApprisAppr(r) {
   const { tous, attente } = apprisAppr(), oublis = new Set(r.oublis || []);
   return `<details class="appris-appr" data-appr-appris ${apprisOuvertAppr ? 'open' : ''}><summary>🧠 Ce que l’appli a appris de tes corrections <small>${tous.length ? tous.length + ' tournure' + (tous.length > 1 ? 's' : '') : 'rien pour l’instant'}</small></summary>
     <p class="aide">Quand tu remplaces ou retires un mot ou une tournure chez au moins deux élèves (« Bon courage ! » → « Courage ! »), l’appli le fait ensuite d’elle-même dans toutes ses propositions (chez un seul élève : pour lui seulement).
+      Une phrase que tu supprimes est écartée de la même façon, et les tournures que tu copies ou reportes sur École Directe sont proposées en premier.
+      Sous chaque appréciation : 🧠 = corrigée d’après tes corrections, ★ = tournure que tu utilises d’habitude, ✦ = tournure nouvelle pour toi.
       ${profil().appreciations?.apprendre ? 'Les phrases que tu ajoutes pour un élève lui sont reproposées aux autres périodes (« Tes phrases », sur sa carte). ' : ''}Décoche ce qui ne te convient pas : l’appli l’oublie.</p>
     ${tous.map(x => `<label class="case"><input type="checkbox" name="appr-appris" value="${esc(x.cle)}" ${oublis.has(x.cle) ? '' : 'checked'}> « ${esc(x.de)} » → « ${esc(x.vers)} » <span class="aide">(${x.n} élèves)</span></label>`).join('')}
     ${attente.length ? `<p class="aide">À confirmer (vu chez un seul élève, appliqué partout dès que tu le refais chez un autre) : ${attente.slice(0, 12).map(x => `« ${esc(x.de)} » → « ${esc(x.vers)} »`).join(' · ')}${attente.length > 12 ? '…' : ''}</p>` : ''}
+    ${htmlHabitudesAppr(oublis)}
   </details>`;
+}
+// Tournures retirées (écartées des propositions) et tournures habituelles (proposées en premier) : voir preferencesAppr.
+function htmlHabitudesAppr(oublis) {
+  const { rejets, compte } = preferencesAppr();
+  const ecartees = [...rejets.entries()].filter(([, x]) => x.eleves.size >= 2);
+  const lisible = k => k.slice(2).replace(/\{([^{}|]*)\|[^{}]*\}/g, '$1').replace(/\{P\}/g, 'Léo').replace(/\{Il\}/g, 'Il').replace(/\{il\}/g, 'il')
+    .replace(/\{[Ss]uite\}/g, 'au prochain trimestre').replace(/\{(apsa|ce|duPer)\}/g, '').replace(/\{[^{}]*\}/g, '…').replace(/…+/g, '…').replace(/…\./g, '…');
+  const habituelles = [...compte.entries()].filter(([k, n]) => n >= 2 && !k.startsWith('B:')).sort((x, y) => y[1] - x[1]).slice(0, 8);
+  return (ecartees.length ? `<p class="aide"><b>Tournures que tu retires</b> (chez deux élèves au moins) : l’appli ne les propose plus. Décoche pour les retrouver.</p>
+    ${ecartees.map(([k, x]) => `<label class="case"><input type="checkbox" name="appr-appris" value="${esc('rejet:' + k)}" ${oublis.has('rejet:' + k) ? '' : 'checked'}> écarter « ${esc(k.startsWith('B:') ? k.slice(2) : x.ex)} » <span class="aide">(${x.eleves.size} élèves)</span></label>`).join('')}` : '')
+    + (habituelles.length ? `<p class="aide"><b>★ Tes tournures habituelles</b> (proposées en premier, deux fois sur trois) : ${habituelles.map(([k, n]) => `« ${esc(lisible(k))} » (${n})`).join(' · ')}</p>` : '');
 }
 document.addEventListener('toggle', e => { if (e.target.matches?.('[data-appr-appris]')) apprisOuvertAppr = e.target.open; }, true);
 
@@ -232,7 +304,9 @@ document.addEventListener('toggle', e => { if (e.target.matches?.('[data-appr-ap
 // corrections. Le toucher ouvre la liste, dans les réglages des appréciations.
 function htmlIndicateurApprisAppr() {
   if (!apprendAppr()) return '';
-  const { tous, attente } = apprisAppr(), oublis = new Set(reglage('appreciations').oublis || []), n = tous.filter(x => !oublis.has(x.cle)).length;
+  const { tous, attente } = apprisAppr(), oublis = new Set(reglage('appreciations').oublis || []);
+  // (Tournures retirées chez deux élèves : apprises aussi.)
+  const n = tous.filter(x => !oublis.has(x.cle)).length + [...preferencesAppr().rejets.entries()].filter(([k, x]) => x.eleves.size >= 2 && !oublis.has('rejet:' + k)).length;
   const titre = `L’appli apprend de tes corrections : ${n} tournure${n > 1 ? 's' : ''} retenue${n > 1 ? 's' : ''}${attente.length ? `, ${attente.length} à confirmer` : ''}. Toucher pour voir la liste.`;
   return `<button type="button" class="indicateur-appris${n ? ' actif' : ''}" data-appr-apprentissage title="${esc(titre)}">🧠 Apprentissage <b>${n}</b>${attente.length ? `<small>+${attente.length} à confirmer</small>` : ''}</button>`;
 }
@@ -798,7 +872,7 @@ const PHRASES_APPR = {
       n: ['{S} s’investit de manière irrégulière.', 'L’engagement en cours reste irrégulier.'],
       x: ['{S} doit s’investir davantage en cours.', '{S} manque trop souvent d’engagement.'] },
     t: { b: ['Engagement à rendre plus régulier.'], n: ['Engagement irrégulier.'], x: ['Manque d’investissement.', 'Engagement trop irrégulier.'] } },
-    1: { p: { b: ['{S} doit trouver davantage d’envie pour s’engager en cours.', '{S} a du mal à s’engager : il faut s’accrocher.'],
+    1: { p: { b: ['{S} doit s’investir davantage à chaque cours.', '{S} a du mal à s’engager : il faut s’accrocher.'],
       n: ['{S} s’investit trop peu en cours.'],
       x: ['L’investissement est très insuffisant.', '{S} ne s’investit pas suffisamment en cours.'] },
     t: { b: ['Engagement à retrouver.'], n: ['Investissement trop faible.', 'Engagement trop faible.'], x: ['Investissement très insuffisant.', 'Engagement à retrouver d’urgence.'] } },
@@ -900,21 +974,23 @@ const RETRAIT_DIT_APPR = { p: ['Les résultats{apsa} peuvent encore progresser.'
 // Objectifs (verbe à l'infinitif) : un axe de progrès général, selon la rubrique la plus faible
 // (pas une compétence précise : « maintenir ses efforts », « fournir davantage de travail pour consolider ses acquis »…).
 const OBJECTIFS_APPR = {
-  attitude: ['s’investir plus régulièrement', 'fournir davantage d’efforts en cours', 'trouver davantage d’envie et d’engagement', 'se montrer plus volontaire',
-    's’impliquer pleinement dans chaque séance', 'montrer plus d’envie en cours', 's’engager avec constance'],
+  // (Pas de « trouver davantage d’envie » : jugé maladroit dans un bulletin.)
+  attitude: ['s’investir plus régulièrement', 'fournir davantage d’efforts en cours', 's’investir à chaque cours', 'se montrer plus volontaire',
+    's’impliquer pleinement dans chaque séance', 's’engager pleinement dans chaque activité proposée', 's’engager avec constance', 'persévérer davantage'],
   absences: ['gagner en assiduité', 'venir en cours plus régulièrement', 'ne manquer aucune séance'],
   comportement: ['continuer ses efforts vis-à-vis de son comportement', 'mieux respecter les consignes et les camarades', 'adopter une attitude plus constructive en cours',
-    'travailler dans le calme et le respect des autres', 'se concentrer davantage en cours'],
+    'se concentrer davantage en cours'],
   methodo: ['s’impliquer davantage dans les rôles (arbitre, juge, observateur)', 'gagner en rigueur et en méthode', 'mieux s’organiser dans le travail de groupe',
     'tenir les rôles confiés avec plus de sérieux', 'mieux organiser son travail'],
   securite: ['respecter et faire respecter les règles de sécurité'],
   moteur: ['persévérer pour améliorer ses performances', 'fournir davantage de travail pour progresser', 'gagner en efficacité par un entraînement régulier', 'chercher à se dépasser dans les activités',
-    'travailler avec plus d’intensité', 'oser davantage dans les activités', 's’entraîner avec régularité'],
+    'travailler avec plus d’intensité', 'oser davantage dans les activités', 's’entraîner avec régularité',
+    'fournir davantage de travail et oser plus', 's’entraîner régulièrement'],
   // (Compréhensibles par les parents : pas de « fixer ses apprentissages », « savoir-faire », « réinvestir ».)
   competences: ['fournir davantage de travail pour consolider ses acquis', 'consolider ses acquis par un travail régulier', 'mettre davantage en pratique les conseils donnés en cours',
     'réutiliser les conseils donnés en cours', 's’appliquer davantage dans les exercices proposés', 'prêter plus d’attention aux conseils pour progresser',
     'retenir et réutiliser ce qui est travaillé en cours', 'refaire avec soin ce qui est travaillé en cours', 'appliquer les conseils reçus', 'consolider ses acquis',
-    's’appliquer davantage', 'suivre davantage les conseils'],
+    's’appliquer davantage', 'suivre davantage les conseils', 's’engager pleinement dans chaque activité proposée'],
   progression: ['se remobiliser pour retrouver son meilleur niveau', 'maintenir ses efforts pour retrouver de la régularité', 'se remobiliser dans la durée',
     'retrouver son niveau habituel'],
   regularite: ['retrouver de la régularité dans ses résultats', 'maintenir ses efforts dans la durée', 'gagner en constance'],
@@ -928,8 +1004,9 @@ const OBJECTIFS_APPR = {
   respect: ['mieux respecter les autres', 'adopter une attitude plus respectueuse envers chacun', 'faire preuve de plus de respect envers les autres',
     'mieux accepter les décisions et les règles du jeu', 'faire preuve de tolérance et de fair-play', 'adopter une attitude plus bienveillante',
     'entretenir des relations apaisées avec ses camarades', 'respecter chacun de ses camarades', 'accepter plus sereinement les décisions de l’arbitre', 'respecter chacun', 'gagner en fair-play'],
-  conduite: ['se concentrer davantage en cours', 'mieux écouter les consignes', 'adopter une attitude plus posée en cours', 'travailler dans le calme',
-    'canaliser son énergie au service des apprentissages', 'éviter les bavardages en cours', 'adopter une attitude propice au travail', 'écouter les consignes', 'se poser en cours', 'gagner en concentration'],
+  // (Ni « travailler dans le calme » ni « se poser en cours » : refusés par l'enseignant.)
+  conduite: ['se concentrer davantage en cours', 'mieux écouter les consignes', 'gagner en attention en cours', 'fournir un travail plus sérieux',
+    'canaliser son énergie au service des apprentissages', 'éviter les bavardages en cours', 'adopter une attitude propice au travail', 'écouter les consignes', 'gagner en concentration'],
 };
 
 // Savoir-être, niveaux 1 et 2 : phrases du style « Phrases » et « Télégraphique » (l'investissement prend celles de
@@ -1000,7 +1077,7 @@ const PHRASES_SE_APPR = {
     t: { b: ['Comportement en cours à améliorer.', 'Concentration en cours à développer.', 'Écoute des consignes à renforcer.'],
       n: ['Comportement en cours irrégulier.', 'Attention fluctuante en cours.', 'Trop de dispersion en cours.'],
       x: ['Comportement en cours insuffisant.', 'Agitation qui freine les apprentissages.', 'Manque de sérieux en cours.'] } },
-    1: { p: { b: ['Le comportement en classe doit devenir une priorité.', '{S} doit apprendre à se poser en cours pour pouvoir progresser.',
+    1: { p: { b: ['Le comportement en classe doit devenir une priorité.', '{S} doit gagner en attention en cours pour pouvoir progresser.',
       'Une attitude plus calme en cours est indispensable pour avancer.', 'Plus de calme en cours est indispensable.'],
       n: ['Le comportement en classe gêne les apprentissages.', '{S} perturbe trop souvent le déroulement des séances.', 'Le manque d’attention en cours pose problème.',
         'L’agitation en classe empêche de progresser.', 'L’agitation en cours freine tout progrès.'],
@@ -1059,7 +1136,7 @@ const LIEES_SE_APPR = {
         'son attention en cours reste fluctuante', 'son attitude en classe manque encore de sérieux'],
       x: ['son comportement en classe freine ses apprentissages', 'ses bavardages nuisent à son travail', '{il} doit se montrer nettement plus {sérieux|sérieuse} en cours',
         'son manque de concentration pénalise ses progrès'] },
-    1: { b: ['son comportement en classe doit devenir une priorité', '{il} doit apprendre à se poser en cours pour progresser', 'une attitude plus calme en cours est indispensable'],
+    1: { b: ['son comportement en classe doit devenir une priorité', '{il} doit gagner en attention en cours pour progresser', 'une attitude plus calme en cours est indispensable'],
       n: ['son comportement en classe gêne ses apprentissages', '{il} perturbe trop souvent les séances', 'son agitation en cours l’empêche de progresser',
         'son manque d’attention pose problème'],
       x: ['son comportement en classe compromet ses apprentissages', '{il} perturbe régulièrement le cours', 'son attitude nuit au travail de toute la classe'] },
@@ -1068,7 +1145,7 @@ const LIEES_SE_APPR = {
     2: { b: ['son engagement reste encore irrégulier', '{il} doit s’investir plus régulièrement'],
       n: ['son investissement reste irrégulier', 'son engagement reste inégal'],
       x: ['son investissement est insuffisant', '{il} doit s’investir davantage'] },
-    1: { b: ['{il} doit trouver davantage d’envie pour s’engager', 'son engagement reste trop timide'],
+    1: { b: ['{il} doit s’investir davantage à chaque cours', 'son engagement reste trop timide'],
       n: ['{il} s’investit trop peu', 'son investissement est trop faible'],
       x: ['son investissement est très insuffisant', '{il} ne s’investit pas assez'] },
   },
@@ -1520,7 +1597,8 @@ function redigerAppr(el, periode, a, niveauxPerso, r, graine = 0) {
     if (profil().appreciations?.portrait) lieesEcole = true;
     else if (stylesAppr().liees) {
       const t = redigerLieesAppr(el, periode, a, niveauxPerso, r, graine);
-      if (t) return { ...t, texte: appliquerApprisAppr(t.texte, r, el.id) }; // (texteBrut : sans les remplacements appris)
+      const appris = [];
+      if (t) return { ...t, texte: appliquerApprisAppr(t.texte, r, el.id, appris), appris }; // (texteBrut : sans les remplacements appris)
     }
     r = { ...r, style: 'phrases' };
   }
@@ -1968,7 +2046,8 @@ function redigerAppr(el, periode, a, niveauxPerso, r, graine = 0) {
   }
   // (École : remplacements appris des corrections de l'enseignant, faits sur le texte final ; texteBrut : sans eux, la
   // base gardée quand l'enseignant réécrit, pour que la comparaison montre toujours ses remplacements.)
-  return { texte: appliquerApprisAppr(meilleur.texte, r, el.id), texteBrut: meilleur.texte, niveaux: niv, retirees: meilleur.retirees };
+  const appris = [];
+  return { texte: appliquerApprisAppr(meilleur.texte, r, el.id, appris), appris, texteBrut: meilleur.texte, niveaux: niv, retirees: meilleur.retirees };
 }
 
 /* ---------- Style « Liées » (EPS) ----------
@@ -1992,8 +2071,10 @@ const LIEES_APPR = {
       '{appliqué|appliquée} et {engagé|engagée}', '{consciencieux|consciencieuse} et volontaire', '{motivé|motivée} et {sérieux|sérieuse}', '{impliqué|impliquée} et volontaire',
       '{assidu|assidue} et {appliqué|appliquée}', '{attentif|attentive} et {investi|investie}', '{régulier|régulière} dans ses efforts'],
   },
-  capa: { 4: ['d’excellentes capacités motrices', 'de très bonnes capacités motrices', 'de très bonnes qualités physiques', 'd’excellentes aptitudes physiques', 'de remarquables qualités motrices'],
-    3: ['de bonnes capacités motrices', 'de réelles capacités motrices', 'de bonnes qualités motrices', 'de solides aptitudes physiques', 'de belles qualités physiques'] },
+  capa: { 4: ['d’excellentes capacités motrices', 'de très bonnes capacités motrices', 'de très bonnes qualités physiques', 'd’excellentes aptitudes physiques', 'de remarquables qualités motrices',
+    'de remarquables capacités motrices'],
+    3: ['de bonnes capacités motrices', 'de réelles capacités motrices', 'de bonnes qualités motrices', 'de solides aptitudes physiques', 'de bonnes capacités physiques'] },
+  // (Pas de « belles qualités » : l'enseignant préfère « de bonnes capacités ».)
   res: { 4: ['d’excellents résultats', 'de très bons résultats', 'des résultats remarquables', 'des performances de très bon niveau'],
     3: ['de bons résultats', 'des résultats solides', 'des résultats satisfaisants', 'de bonnes performances'] },
   capaDe: { 4: ['de ses excellentes capacités motrices', 'de ses très bonnes qualités physiques', 'de ses excellentes aptitudes physiques'],
@@ -2006,7 +2087,7 @@ const LIEES_APPR = {
   eng: { 4: ['sans faille', 'exemplaire', 'remarquable', 'de tous les instants'], 3: ['sérieux', 'régulier', 'constant', 'soutenu', 'assidu'] },
   irreg: { 2: { b: ['encore irrégulier', 'irrégulier', 'trop inégal', 'en dents de scie'], n: ['irrégulier', 'inégal', 'en dents de scie'], x: ['trop irrégulier', 'insuffisant', 'bien trop inégal'] },
     1: { b: ['encore trop timide', 'encore hésitant', 'trop discret'], n: ['trop faible', 'insuffisant', 'très limité'], x: ['nettement insuffisant', 'bien trop faible', 'quasi inexistant'] } },
-  justes: { 2: { b: ['encore perfectibles', 'encore justes', 'perfectibles', 'fragiles', 'en demi-teinte'], n: ['encore justes', 'moyens', 'justes', 'modestes'], x: ['insuffisants', 'trop justes', 'en deçà des attentes'] },
+  justes: { 2: { b: ['encore perfectibles', 'encore justes', 'perfectibles', 'fragiles', 'en demi-teinte', 'un peu justes'], n: ['encore justes', 'moyens', 'justes', 'modestes'], x: ['insuffisants', 'trop justes', 'en deçà des attentes'] },
     1: { b: ['encore fragiles', 'encore modestes'], n: ['faibles', 'fragiles'], x: ['très insuffisants'] },
     // (Résultats corrects mais sous la moyenne de la classe.)
     // (Résultats corrects mais sous la moyenne de la classe : jamais comparés aux camarades dans le texte, qui est lu
@@ -2026,7 +2107,14 @@ const LIEES_APPR = {
       '{Adj}, {P} progresse à son rythme{apsa} et peut viser plus haut.',
       '{Adj}, {P} construit peu à peu ses progrès{apsa}.',
       '{Adj}, {P} avance avec sérieux{apsa} et dispose d’une vraie marge de progrès.',
-      'Par son engagement {eng}, {P} se donne les moyens de franchir un nouveau cap{apsa}.'],
+      'Par son engagement {eng}, {P} se donne les moyens de franchir un nouveau cap{apsa}.',
+      // (D'après des appréciations de l'enseignant, v1.73.)
+      '{P} se montre {adj} : cet engagement l’aidera à améliorer des résultats déjà satisfaisants{apsa}.',
+      '{P} fournit un travail {trav}, ce qui lui permettra de consolider des résultats{apsa} satisfaisants mais perfectibles.',
+      '{P} fait preuve d’un engagement {eng}{apsa}, même si les résultats restent un peu justes.',
+      'Grâce à un travail {trav}, {P} obtient des résultats satisfaisants{apsa}, qu’{il} peut encore consolider.',
+      '{Adj}, {P} obtient des résultats honorables{apsa} et peut encore gagner en assurance.',
+      'Avec un engagement {eng}, {P} construit des résultats corrects{apsa}, qui ne demandent qu’à progresser.'],
     'R': ['{P} obtient des résultats corrects{apsa}, avec encore une marge de progrès.', '{P} obtient des résultats corrects{apsa} et peut viser plus haut.',
       '{P} progresse à son rythme{apsa}.', 'Les résultats de {P}{apsa} sont corrects et ne demandent qu’à progresser.'],
     'A+M+': ['{Adj}, {P} s’appuie sur {capa}{apsa} pour progresser régulièrement.',
@@ -2043,7 +2131,13 @@ const LIEES_APPR = {
       'Avec {capa} et un travail {trav}, {P} obtient {res}{apsa}.',
       '{Adj}, {P} se distingue{apsa} par {capa} et un travail {trav}.',
       '{P} obtient {res}{apsa}, grâce à {capa} et à un engagement {eng}.',
-      '{Adj}, {P} confirme {capa}{apsa} et obtient {res}.'],
+      '{Adj}, {P} confirme {capa}{apsa} et obtient {res}.',
+      // (D'après des appréciations de l'enseignant, v1.73.)
+      'Grâce à un engagement {eng} et à {capa}, {P} obtient {res}{apsa}.',
+      'Avec {capa} et un engagement {eng}, {P} réalise {unBon}{apsa}.',
+      '{P} conjugue {capa} et un travail {trav}{apsa}, ce qui lui vaut {res}.',
+      'Toujours {adj}, {P} met {capa} au service de {res}{apsa}.',
+      'Grâce à un travail {trav}, {P} tire profit {capaDe}{apsa} et obtient {res}.'],
     'A+M-': ['Même si les résultats{apsa} restent {justes}, {P} s’investit avec sérieux, ce qui est un réel atout pour progresser.',
       '{Adj}, {P} progresse à son rythme{apsa}, même si les résultats restent {justes}.',
       '{P} fournit un travail {trav}, ce qui lui permettra de consolider des résultats{apsa} qui restent {justes}.',
@@ -2057,7 +2151,12 @@ const LIEES_APPR = {
       '{Adj}, {P} s’investit pleinement{apsa}, ce qui lui permettra de consolider des résultats qui restent {justes}.',
       '{Adj}, {P} ne se décourage jamais, même si les résultats{apsa} restent {justes}.',
       '{P} fait preuve d’un engagement {eng}{apsa}, qui l’aidera à améliorer des résultats encore {justesSans}.',
-      'Par son engagement {eng}, {P} se donne les moyens de progresser{apsa}, même si les résultats restent {justes}.'],
+      'Par son engagement {eng}, {P} se donne les moyens de progresser{apsa}, même si les résultats restent {justes}.',
+      // (D'après des appréciations de l'enseignant, v1.73.)
+      '{P} fait preuve d’un engagement {eng}{apsa}, même si les résultats restent {justes}.',
+      '{Adj}, {P} garde une belle volonté de progresser{apsa}, même si les résultats restent {justes}.',
+      'Son engagement {eng} permet à {P} de progresser pas à pas{apsa}, même si les résultats restent {justes}.',
+      '{P} s’investit avec régularité{apsa} : les résultats, encore {justesSans}, devraient suivre.'],
     'A+M1': ['Toujours volontaire, {P} ne ménage pas ses efforts malgré des difficultés réelles{apsa}, ce qui lui permet de progresser à son rythme.',
       'Malgré des difficultés{apsa}, {P} reste {investi|investie} et {sérieux|sérieuse}, un état d’esprit qui lui permettra de progresser.',
       '{Adj}, {P} affronte avec courage des difficultés réelles{apsa}, ce qui est un réel atout pour progresser.'],
@@ -2096,6 +2195,14 @@ const LIEES_APPR = {
       'Faute d’un engagement suffisant, {P} obtient des résultats {justes}{apsa}.', 'Les résultats de {P}{apsa} restent {justes}, son engagement étant {irreg}.',
       '{P} ne s’investit pas assez{apsa}.', 'Le travail de {P}{apsa} reste insuffisant.', '{P} doit fournir bien plus d’efforts{apsa}.',
       '{P} ne fournit pas les efforts attendus{apsa}.', 'L’engagement de {P}{apsa} est insuffisant.'] },
+    // Résultats non mentionnés (élève souvent malade ou dispensé, mais présent) : l'engagement seul, s'il est bon.
+    'A+': ['{P} est {un élève|une élève} {adj}, qui fait preuve de sérieux dans chacune des activités.',
+      '{Adj}, {P} s’investit avec sérieux à chaque cours.', '{P} se montre {adj} tout au long {duPer}.',
+      '{P} fait preuve d’un engagement {eng} en cours.', '{P} aborde chaque cours avec un engagement {eng}.'],
+    // (Avec un bon comportement : l'entraide, vue par l'enseignant.)
+    'A+entraide': ['{P} est {un élève|une élève} {adj}, qui fait preuve de sérieux et d’un bel esprit d’entraide envers ses camarades.',
+      '{Adj}, {P} fait preuve d’un bel esprit d’entraide envers ses camarades.',
+      '{P} se montre {adj} et toujours {prêt|prête} à aider ses camarades.'],
     // Engagement non mentionné : les résultats seuls.
     'M+': ['{P} dispose {capa}{apsa}, ce qui lui permet d’obtenir {res}.', '{P} met en valeur {capa}{apsa}, si bien qu’{il} réussit dans les activités proposées.',
       'Grâce à {capa}, {P} obtient {res}{apsa}.', '{P} se distingue par {capa}{apsa}, qui lui permettent d’obtenir {res}.'],
@@ -2136,7 +2243,7 @@ const LIEES_APPR = {
       4: ['les compétences travaillées sont très bien maîtrisées', 'la maîtrise des compétences travaillées est excellente', 'ce qui est travaillé en cours est très bien maîtrisé'],
       2: ['la maîtrise des compétences travaillées reste fragile', 'les compétences travaillées restent à consolider', 'ce qui est travaillé en cours n’est pas encore bien maîtrisé',
         'les acquis restent encore fragiles', 'plusieurs points travaillés en cours restent à consolider', 'certaines compétences ne sont pas encore acquises',
-        'les apprentissages restent fragiles', 'tout n’est pas encore maîtrisé'],
+        'les apprentissages restent fragiles', 'tout n’est pas encore maîtrisé', 'certains acquis restent encore fragiles'],
       1: ['les compétences travaillées ne sont pas encore acquises', 'ce qui est travaillé en cours n’est pas encore acquis', 'les apprentissages ne sont pas encore acquis'],
     },
     absences: ['de nombreuses absences freinent ses progrès', 'des absences fréquentes nuisent à son travail', 'ses absences répétées pèsent sur ses résultats'],
@@ -2150,12 +2257,13 @@ const LIEES_APPR = {
       'Félicitations pour cet état d’esprit, qu’{il} doit garder {suite} !',
       // (Courtes : quand la place manque.)
       'Toutes mes félicitations !', 'Qu’{il} continue ainsi : félicitations !', 'Excellent travail : félicitations !', 'Bravo pour cette belle réussite !',
-      'Félicitations, {il} peut être {fier|fière} de son travail !', 'Une réussite à poursuivre : bravo !'],
+      'Félicitations, {il} peut être {fier|fière} de son travail !', 'Une réussite à poursuivre : bravo !', 'Je l’encourage à garder ce cap {suite} !'],
     b: ['Je l’encourage à poursuivre dans cette voie : bravo !', 'C’est en gardant cet état d’esprit qu’{il} continuera de réussir : bravo !',
       'Qu’{il} garde cette dynamique {suite} : bravo !', 'Bravo pour cet état d’esprit, à conserver {suite} !',
       'Je {le|la} félicite pour ce travail et l’encourage à poursuivre {suite}.',
       'Qu’{il} continue ainsi : bravo !', 'Un bon travail à poursuivre : bravo !', 'Bravo, et bonne continuation !', 'C’est un bon travail : bravo !',
-      'Je {le|la} félicite et l’encourage à continuer.'],
+      'Je {le|la} félicite et l’encourage à continuer.',
+      'Je {le|la} félicite pour ce travail et l’encourage à poursuivre ainsi {suite}.', 'Je l’encourage à garder ce cap {suite} !', 'Qu’{il} garde ce cap : bravo !'],
     n: ['Je l’encourage à poursuivre dans cette voie.', 'Qu’{il} garde cette dynamique {suite}.', 'Il faudra {but} {suite}.', 'Ce travail est à poursuivre {suite}.',
       'Qu’{il} continue ainsi.', 'Bon travail, à poursuivre.', 'Il faudra maintenir ce niveau {suite}.',
       'Ce niveau est à maintenir.', 'Un travail sérieux, à poursuivre.', 'Qu’{il} poursuive dans cette voie.', 'Des résultats à consolider {suite}.'],
@@ -2167,13 +2275,21 @@ const LIEES_APPR = {
       // (Courtes : quand la place manque.)
       '{Il} devra {but} : courage !', 'Il faudra {but}. Bon courage !', 'À {lui|elle} de {but} {suite} !', 'Je l’invite à {but} : bon courage !',
       'L’objectif sera de {but} {suite}.', '{Il} doit à présent {but} : je compte sur {lui|elle} !', 'Prochaine étape : {but}.',
-      'Pour aller plus loin, {il} devra {but}.', 'Je {le|la} sais capable de {but} : courage !'],
+      'Pour aller plus loin, {il} devra {but}.', 'Je {le|la} sais capable de {but} : courage !', 'Je l’encourage à {but} {suite}.'],
     // (Bienveillant, niveau d'ensemble correct : les efforts sont salués.)
-    b3: ['Je l’encourage à {but} {suite} : bravo pour ses efforts !', 'Je salue ses efforts ; il faudra maintenant {but}.'],
+    b3: ['Je l’encourage à {but} {suite} : bravo pour ses efforts !', 'Je salue ses efforts ; il faudra maintenant {but}.',
+      '{Suite}, je l’encourage à {but} pour continuer de progresser : qu’{il} garde ce cap !',
+      'Je l’encourage à garder sa volonté de s’investir à chaque cours {suite} : qu’{il} garde ce cap !'],
     n: ['{Suite}, il faudra {but} pour progresser.', 'Il faut maintenant {but} : c’est à cette condition qu’{il} progressera.', 'Je l’encourage à {but} {suite}.', '{Suite}, {il} devra {but}.',
       '{Il} devra {but}.', 'Prochain objectif : {but}.', 'Pour progresser, {il} devra {but}.', 'L’objectif sera de {but}.'],
     x: ['{Il} devra impérativement {but} {suite}.', 'Il est essentiel {deBut} {suite}.', '{Suite}, {il} devra {but} : c’est à cette condition qu’{il} progressera.',
       '{Il} doit {but} sans attendre.', 'Il faudra désormais {but}.', 'J’attends {de lui|d’elle} qu’{il} parvienne à {but}.'] },
+    // Quand la difficulté visée par l'objectif est déjà dite plus haut (« Il gagnerait à être plus attentif en cours. ») :
+    // pas de redite (« Il devra travailler dans le calme »), un encouragement suffit.
+    dejaDit: { b: ['Je compte sur {lui|elle} {suite} !', 'Je sais qu’{il} en est capable : courage !', 'Je {le|la} sais capable de progresser {suite} : courage !',
+      'Courage, je compte sur {lui|elle} {suite} !', 'J’ai confiance en {lui|elle} pour la suite.'],
+      n: ['Je compte sur {lui|elle} {suite}.', 'Un effort est attendu {suite}.', 'Des progrès sont attendus {suite}.'],
+      x: ['Un net changement est attendu {suite}.', 'J’attends un réel sursaut {suite}.', 'Des progrès rapides sont attendus.'] },
   },
 };
 
@@ -2190,10 +2306,11 @@ function redigerLieesAppr(el, periode, a, niveauxPerso, r, graine = 0) {
   const L = LIEES_APPR, fem = sexe === 'F', ton = r.ton[0] === 'b' ? 'b' : r.ton[0] === 'e' ? 'x' : 'n';
   const prenom = (el.prenom || '').trim() || el.nom;
   const selon = x => (Array.isArray(x) ? x : x[ton] || x.n || []);
-  // Les phrases parlent des capacités motrices : motricité non mentionnée → style « Phrases ».
+  // Les phrases parlent des capacités motrices : motricité non mentionnée → style « Phrases », sauf pour un bon
+  // engagement (élève présent mais souvent malade ou dispensé : phrase « A+ », l'engagement seul).
   const cleM = dit('moteur') ? 'moteur' : null;
-  if (!cleM) return null;
-  const A = dit('attitude'), M = niv[cleM];
+  const A = dit('attitude'), M = cleM ? niv[cleM] : null;
+  if (!cleM && !(A >= 3)) return null;
   // (Résultats corrects, mais sous la moyenne de la classe : dits « un peu en retrait », jamais « bons ».)
   const retrait = M === 3 && a.details.position?.cle === 'retrait';
   const Mp = M >= 3 && !retrait;
@@ -2202,12 +2319,15 @@ function redigerLieesAppr(el, periode, a, niveauxPerso, r, graine = 0) {
   const ce = periode === 'annee' ? 'cette année' : `ce ${per}`, duPer = periode === 'annee' ? 'de l’année' : `du ${per}`;
   // (Plusieurs façons de dire la suite : « au prochain trimestre » ne vient pas après « ce trimestre ».)
   const suites = derniere ? ['l’an prochain', 'à l’avenir'] : [`au prochain ${per}`, 'pour la suite', 'dans les semaines à venir'];
+  // (« En EPS » au lieu de l'activité, de temps en temps : demandé par l'enseignant ; aussi quand le nom de l'activité
+  // ne se glisse pas dans une phrase.)
+  const enEps = hasardAppr(`${el.id}|${periode}|${graine}|eps`) < 0.3;
   const apsa = (() => {
     const d = a.details, x = n => activiteDansPhrase(n);
-    if (d.apsaSeule) return x(d.apsaSeule);
+    if (d.apsaSeule) return enEps || !x(d.apsaSeule) ? ' en EPS' : x(d.apsaSeule);
     if (Mp && d.apsaForte && x(d.apsaForte)) return ', notamment' + x(d.apsaForte);
     if (!Mp && d.apsaFaible && x(d.apsaFaible)) return ', notamment' + x(d.apsaFaible);
-    return '';
+    return enEps ? ' en EPS' : '';
   })();
   const maj = s => (s ? s[0].toLocaleUpperCase('fr') + s.slice(1) : s);
   let essai = 0;
@@ -2250,13 +2370,32 @@ function redigerLieesAppr(el, periode, a, niveauxPerso, r, graine = 0) {
     .replace(/\{ce\}/g, ce).replace(/\{duPer\}/g, duPer).replace(/\{Suite\}/g, () => maj(v.suite || suites[0])).replace(/\{suite\}/g, () => v.suite || suites[0])
     .replace(/\{deBut\}/g, () => (/^[aeiouyâàéèêîôûh]/i.test(v.but || '') ? 'd’' : 'de ') + (v.but || '')).replace(/\{but\}/g, () => v.but || '');
   const ignores = [prenom, ...prenom.split(/[\s-]+/)];
+  // Ce que l'appli sait de tes habitudes (voir preferencesAppr) : tournures que tu gardes (« ★ »), tournures que tu
+  // retires (écartées). Chaque texte rempli garde la clé de son modèle (« P:… » phrase principale, « C:… » complément,
+  // « F:… » fin, « B:… » objectif).
+  const prefs = preferencesAppr(), oublis = new Set(r.oublis || []), cleDe = new Map();
+  const marquer = (texte, ...cles) => {
+    const l = cleDe.get(texte) || [];
+    for (const k of cles) if (k && !l.includes(k)) l.push(k);
+    cleDe.set(texte, l);
+    return texte;
+  };
+  const rejete = t => (cleDe.get(t) || []).some(k => { const x = prefs.rejets.get(k); return x && !oublis.has('rejet:' + k) && (x.eleves.size >= 2 || x.eleves.has(el.id)); });
+  const scoreHabitude = t => (cleDe.get(t) || []).reduce((s, k) => s + (prefs.compte.get(k) || 0), 0);
   // Parmi des textes déjà remplis : ceux qui répètent le moins ce qui est écrit (et, en mode court, les plus courts).
   const choisir = (textes, cle, ecrit, court) => {
+    // (Tournures que tu retires d'habitude : écartées tant qu'il en reste d'autres.)
+    const gardees = textes.filter(t => !rejete(t));
+    if (gardees.length) textes = gardees;
     if (!textes.length) return '';
     const c = textes.map(t => conflitsAppr(ecrit, t, ignores)), min = Math.min(...c);
     let l = textes.filter((t, i) => c[i] === min);
     // (court = 1 : parmi les plus courtes, à 30 caractères près ; 2 : à 10 près ; 3 : la plus courte.)
     if (court) { const lm = Math.min(...l.map(t => t.length)); l = l.filter(t => t.length <= lm + (court === 3 ? 0 : court === 2 ? 10 : 30)); }
+    // Tes tournures habituelles (gardées chez deux élèves au moins, toutes classes confondues) passent en premier
+    // environ deux fois sur trois ; la troisième, l'appli en propose d'autres, pour que tu en découvres de nouvelles.
+    const habituelles = l.filter(t => scoreHabitude(t) >= 2);
+    if (habituelles.length && habituelles.length < l.length && hasardAppr(g(cle) + '|habitude') < 0.65) l = habituelles;
     if (rang < 0 || l.length < 2) return choisirAppr(l, g(cle));
     // (Classe : la 1re des tournures permises en partant de la case de l'élève dans la liste complète.)
     const permis = new Set(l), n = textes.length, d0 = departClasse(n, cle);
@@ -2265,9 +2404,11 @@ function redigerLieesAppr(el, periode, a, niveauxPerso, r, graine = 0) {
   };
 
   // 1. Phrase principale.
-  const cleP = !A ? (Mp ? 'M+' : 'M-') : A >= 3 ? (Mp ? 'A+M+' : M <= 1 ? 'A+M1' : 'A+M-') : (Mp ? 'A-M+' : 'A-M-');
+  const cleP = !cleM ? 'A+' : !A ? (Mp ? 'M+' : 'M-') : A >= 3 ? (Mp ? 'A+M+' : M <= 1 ? 'A+M1' : 'A+M-') : (Mp ? 'A-M+' : 'A-M-');
   let modelesP = selon(L.principale[cleP]);
   if (cleP === 'A+M1') modelesP = [...modelesP, ...selon(L.principale['A+M-'])];
+  // (Sans résultats, bon comportement : l'entraide peut être dite.)
+  if (cleP === 'A+' && dit('comportement') >= 3) modelesP = [...L.principale['A+entraide'], ...modelesP];
   // (En retrait : aussi des phrases qui parlent du potentiel ou des progrès, pas seulement des résultats « justes ».)
   const retraitPositif = retrait && (!A || A >= 3);
   if (retraitPositif) modelesP = [...L.principale[A ? 'A+R' : 'R'], ...modelesP];
@@ -2276,8 +2417,8 @@ function redigerLieesAppr(el, periode, a, niveauxPerso, r, graine = 0) {
   const nProg = dit('progression');
   if (nProg && nProg <= 2) modelesP = modelesP.filter(t => !/progress\S* régulièrement/.test(t));
   // (Rangés modèle après modèle, trois fois : deux cases voisines de la liste sont deux modèles différents.)
-  const candidatsP = [0, 1, 2].flatMap(n => modelesP.map((t, i) => remplir(t, valeurs(i * 3 + n))));
-  const polP = (A && A >= 3 && Mp) || (!A && Mp) || retraitPositif ? 1 : -1;
+  const candidatsP = [0, 1, 2].flatMap(n => modelesP.map((t, i) => marquer(remplir(t, valeurs(i * 3 + n)), 'P:' + t)));
+  const polP = (A && A >= 3 && Mp) || (!A && Mp) || retraitPositif || cleP === 'A+' ? 1 : -1;
 
   // 2. Compléments possibles, du plus important au moins important.
   const comps = [];
@@ -2289,10 +2430,15 @@ function redigerLieesAppr(el, periode, a, niveauxPerso, r, graine = 0) {
   };
   // Chaque proposition, avec chaque liaison du bon sens par rapport à la phrase d'avant (polAvant) : la relecture
   // garde celle qui ne répète rien.
-  const versionsComp = (c, polAvant) => {
-    if (c.cle === 'tete') return c.props;
-    const liens = L.liens[c.pol !== polAvant ? 'contre' : c.pol > 0 ? 'meme' : 'memeNeg'];
-    return c.props.flatMap(t => liens.map(l => `${l}, ${t}.`));
+  // (Engagement bon mais résultats justes : une difficulté de plus juste après est une nuance, « Toutefois, … »,
+  // pas « En outre, … », qui accable un élève sérieux.)
+  // → [[texte avec liaison, modèle]]
+  const versionsComp = (c, polAvant, premier) => {
+    if (c.cle === 'tete') return c.props.map(t => [t, t]);
+    const sens = c.pol !== polAvant || (premier && c.pol < 0 && A >= 3) ? 'contre' : c.pol > 0 ? 'meme' : 'memeNeg';
+    // (Deuxième difficulté chez un élève engagé : « Par ailleurs », jamais « En outre » ni « Qui plus est », qui accablent.)
+    const liens = sens === 'memeNeg' && A >= 3 ? ['Par ailleurs', 'D’autre part'] : L.liens[sens];
+    return c.props.flatMap(t => liens.map(l => [`${l}, ${t}.`, t]));
   };
   if (nProg && nProg !== 2) ajouterComp('progression', L.complements.progression[nProg], vigilance.has('progression') ? 5 : nProg === 3 ? 1 : 4, nProg >= 3 ? 1 : -1);
   const nMeth = dit('methodo');
@@ -2318,6 +2464,17 @@ function redigerLieesAppr(el, periode, a, niveauxPerso, r, graine = 0) {
 
   // court : formulations courtes des compléments et de la fin ; courtP : de la phrase principale (raccourcie en dernier,
   // pour que les élèves d'une classe ne commencent pas tous par la même phrase courte).
+  // La difficulté visée par l'objectif est-elle déjà dite (complément du même thème, ou engagement dans la phrase principale) ?
+  const SE_APPR = ['equipe', 'emotions', 'respect', 'conduite'];
+  const objectifDejaDit = pris => {
+    if (!but || but.cle === 'haut') return false;
+    const k = but.cle;
+    if (k === 'regularite') return pris.some(c => c.cle === 'progression');
+    if (k === 'securite') return pris.some(c => c.cle === 'methodo');
+    if (SE_APPR.includes(k)) return pris.some(c => (c.cle === 'comportement' && thSE.comport === k) || (c.cle === 'competences' && thSE.comp === k));
+    if (k === 'attitude') return pris.some(c => c.cle === 'absences' || ((c.cle === 'comportement' || c.cle === 'competences') && [thSE.comport, thSE.comp].includes('engagement')));
+    return pris.some(c => c.cle === k);
+  };
   const construire = (nbComp, court, sansFin = false, courtP = court) => {
     let ecrit = '';
     const morceaux = [];
@@ -2328,16 +2485,26 @@ function redigerLieesAppr(el, periode, a, niveauxPerso, r, graine = 0) {
     let polAvant = polP;
     // (« Cela la place parmi les meilleurs… » suit directement la phrase principale.)
     pris.sort((x, y) => (y.cle === 'tete') - (x.cle === 'tete'));
-    for (const c of pris) { mettre(choisir(versionsComp(c, polAvant).map(t => remplir(t)), 'comp-' + c.cle, ecrit, court)); polAvant = c.pol; }
+    for (const c of pris) {
+      mettre(choisir(versionsComp(c, polAvant, c === pris[0]).map(([t, m]) => marquer(remplir(t), 'C:' + m)), 'comp-' + c.cle, ecrit, court));
+      polAvant = c.pol;
+    }
     if (sansFin) return fini(morceaux, utiles.slice(nbComp), true);
     const avecSuite = m => (/\{[Ss]uite\}/.test(m) ? suites : [null]);
-    const finsRemplies = modelesFin.flatMap(m => avecSuite(m).flatMap(s => (m.includes('{but}') || m.includes('{deBut}') ? (but?.liste || []).map(b => remplir(m, { but: b, suite: s })) : [remplir(m, { suite: s })])))
+    // Difficulté déjà dite plus haut : « Je compte sur lui au prochain trimestre ! » suffit (pas de redite) ; engagement
+    // déjà dit dans la phrase principale (« … en s’engageant pleinement ») : ces fins-là s'ajoutent aux autres.
+    const deja = objectifDejaDit(pris), engagementDit = but?.cle === 'attitude' && cleP.startsWith('A-');
+    const modeles = deja ? selon(L.fin.dejaDit) : engagementDit ? [...modelesFin, ...selon(L.fin.dejaDit)] : modelesFin;
+    const finsRemplies = modeles.flatMap(m => avecSuite(m).flatMap(s => (m.includes('{but}') || m.includes('{deBut}')
+      ? (but?.liste || []).map(b => marquer(remplir(m, { but: b, suite: s }), 'F:' + m, 'B:' + b)) : [marquer(remplir(m, { suite: s }), 'F:' + m)])))
       // (Pas de « pour progresser pour la suite », ni de « pour … pour la suite ».)
       .filter(t => !/\bpour [^.!:;]* pour la suite/.test(t));
     mettre(choisir(finsRemplies, 'fin', ecrit, court));
     return fini(morceaux, utiles.slice(nbComp), false);
   };
+  // (modeles : chaque morceau et les clés de son modèle, pour apprendre ce que tu gardes ou retires.)
   const fini = (morceaux, laisses, sansFin) => ({ texte: vousLiees(corrigerAppr(morceaux.join(' '), { retirerAdverbes: true })),
+    modeles: morceaux.map(t => ({ t, k: cleDe.get(t) || [] })),
     retirees: [...laisses.map(c => c.cle).filter(k => RUBRIQUES_APPR[k]), ...(sansFin && modelesFin.length && but ? ['objectif'] : [])] });
   // Le plus de compléments possible dans la longueur ; les formulations courtes avant de retirer un complément ;
   // en dernier recours (longueur très courte), sans la fin.
@@ -2368,7 +2535,12 @@ function redigerLieesAppr(el, periode, a, niveauxPerso, r, graine = 0) {
     if (!meilleur || res.remarques * 10 + res.retirees.length < meilleur.remarques * 10 + meilleur.retirees.length) meilleur = res;
     if (!res.remarques) break;
   }
-  return { texte: meilleur.texte, texteBrut: meilleur.texte, niveaux: niv, retirees: [...new Set(meilleur.retirees)] };
+  // (Repères montrés sous la carte : tournures habituelles « ★ », nouvelles « ✦ » — seulement une fois que l'appli
+  // connaît assez tes choix.)
+  const sansObjectif = l => l.filter(k => !k.startsWith('B:'));
+  const habituelles = meilleur.modeles.filter(m => sansObjectif(m.k).some(k => (prefs.compte.get(k) || 0) >= 2)).length;
+  const nouvelles = prefs.total >= 5 ? meilleur.modeles.filter(m => sansObjectif(m.k).length && sansObjectif(m.k).every(k => !prefs.compte.get(k))).length : 0;
+  return { texte: meilleur.texte, texteBrut: meilleur.texte, niveaux: niv, retirees: [...new Set(meilleur.retirees)], modeles: meilleur.modeles, marques: { habituelles, nouvelles } };
 }
 
 /* ---------- Appréciation d'un élève (texte gardé, ou proposé) ---------- */
@@ -2469,6 +2641,12 @@ function htmlCarteAppr(el, periode, eleves, r, suite = '') {
   }).join('');
   const retirees = propose.retirees.length && !manuel
     ? `<span class="aide">Faute de place, laissé de côté : ${propose.retirees.map(nomMorceauAppr).join(', ')}.</span>` : '';
+  // Ce que l'apprentissage a changé dans cette proposition : corrections reprises, tournures habituelles, nouvelles.
+  const marques = manuel ? [] : [
+    propose.appris?.length ? `<span class="marque-appr appris" title="${esc('Corrigé d’après tes corrections :\n' + propose.appris.map(x => `« ${x.de} » → « ${x.vers} »`).join('\n'))}">🧠 ${propose.appris.length > 1 ? propose.appris.length + ' corrections apprises' : `appris : « ${esc(propose.appris[0].vers)} »`}</span>` : '',
+    propose.marques?.habituelles ? `<span class="marque-appr habituelle" title="Tournure que tu gardes d’habitude (copiée chez au moins deux élèves) : proposée en premier">★ ${propose.marques.habituelles > 1 ? propose.marques.habituelles + ' tournures habituelles' : 'tournure habituelle'}</span>` : '',
+    propose.marques?.nouvelles ? `<span class="marque-appr nouvelle" title="Tournure que tu n’as encore jamais utilisée">✦ ${propose.marques.nouvelles > 1 ? propose.marques.nouvelles + ' nouvelles tournures' : 'nouvelle tournure'}</span>` : '',
+  ].filter(Boolean);
   return `<div class="carte-appr" data-appr-eleve="${el.id}">
     <div class="tete-appr"><b>${esc(el.nom)} ${esc(el.prenom)}</b>
       ${manuel ? '<span class="badge-appr">modifiée à la main</span>' : ''}
@@ -2479,7 +2657,7 @@ function htmlCarteAppr(el, periode, eleves, r, suite = '') {
     <div class="puces-appr">${puces}${Object.keys(perso).length ? '<button type="button" class="lien" data-appr-auto title="Revenir aux niveaux calculés par l’appli">↺ niveaux calculés</button>' : ''}</div>
     ${htmlPortraitAppr(el, periode)}
     <textarea class="texte-appr" data-appr-texte rows="3" maxlength="3000" aria-label="${esc(`Appréciation de ${el.nom} ${el.prenom}`)}">${esc(texte)}</textarea>
-    <div class="pied-appr"><span class="compte-appr${texte.length > r.longueur ? ' trop' : ''}" data-appr-compte>${texte.length} / ${r.longueur} caractères</span>${retirees}</div>
+    <div class="pied-appr"><span class="compte-appr${texte.length > r.longueur ? ' trop' : ''}" data-appr-compte>${texte.length} / ${r.longueur} caractères</span>${retirees}${marques.join('')}</div>
     <div class="relecture-appr" data-appr-relecture>${htmlRelectureAppr(texte, el, prenomsAutresAppr(el, eleves), manuel)}</div>
     ${suite}
   </div>`;
@@ -2543,7 +2721,9 @@ async function ouvrirAppreciations(periodeVoulue, eleveVise) {
     }
     if (b.matches('[data-appr-tout]')) {
       enregistrerTexte();
-      return copierTexte(eleves.map(el => `${el.nom} ${el.prenom}\t${appreciationEleve(el, periode, eleves, r).texte}`).join('\n'));
+      const lignes = eleves.map(el => `${el.nom} ${el.prenom}\t${appreciationEleve(el, periode, eleves, r).texte}`).join('\n');
+      for (const el of eleves) noterUtiliseAppr(el, periode, eleves, r);
+      return copierTexte(lignes);
     }
     if (b.matches('[data-appr-ed]')) {
       enregistrerTexte();
@@ -2598,7 +2778,7 @@ async function actualiserToutesAppr(eleves, periode, r) {
     const ch = {};
     if (textes && s.texte) {
       ch.texte = '';
-      if (s.base && s.texte !== s.base) { ch.correction = { base: s.base, texte: s.texte }; ch.base = ''; }
+      if (s.base && s.texte !== s.base) { ch.correction = { base: s.base, texte: s.texte, baseModeles: s.baseModeles || [] }; ch.base = ''; ch.baseModeles = []; }
     }
     if (niveaux && choisis.some(x => x.el.id === el.id)) ch.niveaux = {};
     if (Object.keys(ch).length) { ecrireAppr(el.id, periode, ch); n++; }
@@ -2626,7 +2806,9 @@ function gererCartesAppr(d, ctx) {
     const p = appreciationEleve(Donnees.get('eleves', eleve), per, ctx.eleves, ctx.r()).propose, propose = p.texte;
     // (La proposition de départ est gardée, pour que l'appli apprenne des corrections : voir apprisAppr.)
     const apprend = apprendAppr(), avant = apprend ? new Set(apprisAppr().tous.map(x => x.cle)) : null;
-    ecrireAppr(eleve, per, { texte: texte === propose ? '' : texte, ...(apprend ? { base: texte === propose ? '' : p.texteBrut } : {}) });
+    // (baseModeles : les modèles des phrases proposées, pour apprendre lesquelles tu retires ; voir rejetsCorrectionAppr.)
+    ecrireAppr(eleve, per, { texte: texte === propose ? '' : texte,
+      ...(apprend ? { base: texte === propose ? '' : p.texteBrut, baseModeles: texte === propose ? [] : p.modeles || [] } : {}) });
     if (!apprend) return;
     // Nouvelle tournure confirmée (vue chez deux élèves) : dite une fois, puis appliquée partout.
     const nouvelles = apprisAppr().tous.filter(x => !avant.has(x.cle));
@@ -2643,7 +2825,7 @@ function gererCartesAppr(d, ctx) {
     if (!carte) return;
     const id = carte.dataset.apprEleve, el = Donnees.get('eleves', id), periode = ctx.periode(), r = ctx.r();
     enregistrerTexte();
-    if (b.matches('[data-appr-copier]')) return copierTexte($('[data-appr-texte]', carte).value.trim());
+    if (b.matches('[data-appr-copier]')) { noterUtiliseAppr(el, periode, ctx.eleves, r); return copierTexte($('[data-appr-texte]', carte).value.trim()); }
     if (b.matches('[data-appr-corriger]')) {
       // Corrections sûres seulement (espaces, majuscules, élisions, mot doublé) : le texte de l'enseignant reste le sien.
       const zone = $('[data-appr-texte]', carte), corrige = corrigerAppr(zone.value.trim());
