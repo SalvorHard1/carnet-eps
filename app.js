@@ -1,5 +1,5 @@
 'use strict';
-const VERSION_APP = '1.83.0'; // garder identique à VERSION dans sw.js
+const VERSION_APP = '1.85.1'; // garder identique à VERSION dans sw.js
 
 const $ = (s, racine = document) => racine.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -3173,6 +3173,15 @@ async function boutonVersion() {
 /* ---------- Nouveautés : montrées une fois par appareil, après une mise à jour ---------- */
 
 const NOUVEAUTES = [
+  { version: '1.85.0', titre: 'Nouveau : un carnet de SES', points: [
+    'Dans <b>⚙ Réglages › Discipline</b>, un collègue de sciences économiques et sociales peut choisir <b>SES</b> (lycée : seconde, première, terminale) : appel, séances, évaluations, appréciations et barèmes propres aux SES.',
+    '<b>Compétences</b> tirées des programmes officiels : compétences transversales (mobilisation des connaissances, analyse de documents, argumentation, problématique et dissertation en terminale) et savoir-faire sur les données chiffrées et les graphiques.',
+    '<b>Barèmes</b> : épreuve composée du bac (4 + 6 + 10), dissertation, étude d’un document, exercice sur données, exposé ou débat. Les chapitres proposés sont les questionnements du programme.',
+  ] },
+  { version: '1.84.0', titre: 'SVT : les documents partagés par des collègues', discipline: ['svt'], points: [
+    '<b>Ressources › Par auteur</b> : à côté de « Par programme », la liste des collègues qui partagent leurs documents, et tout ce que chacun a mis en ligne, rangé par niveau.',
+    'Premiers partages : six <b>annales du bac</b> (Terminale) d’Alexandre Jouanne, en génétique (robe claire d’un poulain 2025, protéine « poison » du pollen 2024), sur les climats (éruptions volcaniques 2026, grotte Cosquer 2024) et sur les plantes (le gui 2023, Amaranthe résistante à l’herbicide 2026), avec questions guides et conclusion. Les thématiques sont mises en avant sur la carte ; le document s’ouvre ou se télécharge, même sans internet.',
+  ] },
   { version: '1.83.0', titre: 'Anglais : le bilan par activité langagière', discipline: ['anglais'], points: [
     '<b>Notes › 💬 Activités langagières</b> : pour chaque élève, le degré moyen en compréhension de l’oral et de l’écrit, expression orale, interaction, expression écrite et médiation, sur la période choisie. Une ligne pour la classe, le nombre d’évaluations par activité, et celles qui n’ont jamais été évaluées.',
     'L’appli rattache chaque compétence du programme à son activité ; une évaluation nommée « Compréhension de l’oral », « Expression écrite »… compte pour cette activité. Les relevés des séances peuvent s’y ajouter (case à cocher).',

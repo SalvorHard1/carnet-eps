@@ -663,6 +663,95 @@ const REFERENTIEL = (() => {
       },
       socle: { CO: ['D1', 'D2'], CE: ['D1', 'D2'], EOC: ['D1', 'D2', 'D3'], EE: ['D1', 'D2', 'D5'], EOI: ['D1', 'D2'], CULT: ['D1', 'D2', 'D3', 'D5'] },
     },
+    // SES (lycée) : compétences transversales du préambule et savoir-faire quantitatifs des programmes (BO spécial n° 1 du 22/01/2019 :
+    // seconde, première ; BO spécial n° 8 du 25/07/2019 : terminale). Textes repris du programme, phrase par phrase.
+    sesSeconde: {
+      nom: 'SES — seconde', code: '', toutes: true,
+      champs: {
+        CT: ['Compétences transversales', num('CT', [
+          'Définir et illustrer les concepts du programme.',
+          'Mobilisation de connaissances.',
+          'Analyse de documents variés.',
+          'Construction d’une argumentation.',
+          'Exercice du sens critique.',
+          'Sensibilité à la valeur heuristique des comparaisons.',
+          'Maîtrise de la langue écrite et orale.',
+        ])],
+        DS: ['Démarche des sciences sociales', num('DS', [
+          'Formulation d’hypothèses, réalisation d’enquêtes ou construction de modèles, confrontation aux faits, conclusion.',
+          'Comprendre que ces disciplines réalisent des enquêtes et utilisent des données et des modèles (représentations simplifiées de la réalité).',
+          'À partir d’exemples, comprendre la distinction entre causalité et corrélation et savoir mettre en évidence un lien de causalité.',
+        ])],
+        DQ: ['Données quantitatives et représentations graphiques', num('DQ', [
+          'Calcul, lecture, interprétation : proportion, pourcentage de répartition.',
+          'Calcul, lecture, interprétation : taux de variation, taux de variation cumulé, coefficient multiplicateur, indice simple.',
+          'Calcul, lecture, interprétation : moyenne arithmétique simple et pondérée.',
+          'Lecture et interprétation : indice synthétique.',
+          'Lecture et interprétation : médiane.',
+          'Lecture et interprétation : valeur nominale, valeur réelle.',
+          'Lecture et interprétation : tableau à double-entrée.',
+          'Lecture et interprétation : représentations graphiques (diagrammes de répartition, représentation de séries chronologiques).',
+        ])],
+      },
+    },
+    sesPremiere: {
+      nom: 'SES — première (spécialité)', code: '', toutes: true,
+      champs: {
+        CT: ['Compétences transversales', num('CT', [
+          'Définir et illustrer les concepts des objectifs d’apprentissage.',
+          'Mobilisation des connaissances.',
+          'Résolution chiffrée et graphique d’exercices simples.',
+          'Collecte et traitement de l’information.',
+          'Analyse et mobilisation des données.',
+          'Analyse et mobilisation de documents de natures diverses.',
+          'Construction d’une argumentation / d’un raisonnement rigoureux.',
+          'Maîtrise de l’expression écrite et orale.',
+        ])],
+        DQ: ['Données quantitatives et représentations graphiques', num('DQ', [
+          'Calcul, lecture, interprétation : proportion, pourcentage de répartition.',
+          'Calcul, lecture, interprétation : taux de variation, taux de variation cumulé, coefficient multiplicateur, indice simple.',
+          'Calcul, lecture, interprétation : moyenne arithmétique simple et pondérée.',
+          'Lecture et interprétation : indice synthétique.',
+          'Lecture et interprétation : médiane.',
+          'Lecture et interprétation : valeur nominale, valeur réelle (notamment, taux d’intérêt nominal et taux d’intérêt réel).',
+          'Lecture et interprétation : tableau à double-entrée.',
+          'Lecture et interprétation : représentations graphiques (diagrammes de répartition, représentation de séries chronologiques).',
+          'Représentation graphique de fonctions simples (offre, demande, coût) et interprétation de leurs pentes et de leurs déplacements.',
+        ])],
+      },
+    },
+    sesTerminale: {
+      nom: 'SES — terminale (spécialité)', code: '', toutes: true,
+      champs: {
+        CT: ['Compétences transversales', num('CT', [
+          'Définir et illustrer les concepts des objectifs d’apprentissage.',
+          'Mobilisation des connaissances.',
+          'Résolution chiffrée et graphique d’exercices simples.',
+          'Collecte et traitement de l’information.',
+          'Analyse et mobilisation des données.',
+          'Analyse et mobilisation de documents de natures diverses.',
+          'Construction d’une argumentation / d’un raisonnement rigoureux.',
+          'Maîtrise de l’expression écrite et orale.',
+          'Construction d’une problématique.',
+          'Construction d’une dissertation.',
+        ])],
+        DQ: ['Données quantitatives et représentations graphiques', num('DQ', [
+          'Calcul, lecture, interprétation : proportion, pourcentage de répartition (y compris leur utilisation pour transformer une table de mobilité en tables de destinée et de recrutement).',
+          'Calcul, lecture, interprétation : taux de variation, taux de variation cumulé, coefficient multiplicateur, indice simple.',
+          'Calcul, lecture, interprétation : moyenne arithmétique simple et pondérée.',
+          'Lecture et interprétation : indice synthétique.',
+          'Lecture et interprétation : médiane.',
+          'Lecture et interprétation : écart et rapport inter-quantile.',
+          'Lecture et interprétation : coefficient de Gini.',
+          'Lecture et interprétation : corrélation et causalité.',
+          'Lecture et interprétation : taux de variation moyen.',
+          'Lecture et interprétation : valeur nominale, valeur réelle (notamment, taux d’intérêt nominal et taux d’intérêt réel).',
+          'Lecture et interprétation : tableau à double-entrée.',
+          'Lecture et interprétation : représentations graphiques (diagrammes de répartition, représentation de séries chronologiques, courbe de Lorenz).',
+          'Représentation graphique de fonctions simples (offre, demande, coût) et interprétation de leurs pentes et de leurs déplacements.',
+        ])],
+      },
+    },
   };
 
   // Mise en forme : chaque attendu reçoit un identifiant stable (ex. « cycle4.CA1.2 ») et un code (AFC2, AFL1…).

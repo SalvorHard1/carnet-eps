@@ -297,6 +297,42 @@ const BAREMES_DISCIPLINES = {
         degresSvt('Dimension culturelle', [['Références culturelles de l’axe mobilisées', 4]])] },
     ],
   },
+  // SES (lycée) : épreuves du bac (épreuve composée en 3 parties 4 + 6 + 10, dissertation) et épreuves de classe. Grilles indicatives, sur 20.
+  ses: {
+    niveaux: { lycee: 'Lycée' },
+    familles: { Bac: 'CA2', Écrit: 'CA4', Oral: 'CA3' },
+    nomFamille: 'Type',
+    modeles: [
+      { nom: 'Épreuve composée', famille: 'Bac', fabrique: () => [
+        degresSvt('Mobilisation des connaissances', [['Répondre à la question en mobilisant des connaissances précises', 4]]),
+        degresSvt('Étude d’un document', [['Lire et interpréter correctement les données', 3], ['Répondre à la question en s’appuyant sur le document', 3]]),
+        degresSvt('Raisonnement sur dossier documentaire', [['Construire un raisonnement structuré qui répond au sujet', 4],
+          ['Mobiliser les connaissances du programme', 3], ['Exploiter les documents du dossier', 3]])] },
+      { nom: 'Dissertation', famille: 'Bac', fabrique: () => [
+        degresSvt('Introduction', [['Définir les termes, poser la problématique, annoncer le plan', 4]]),
+        degresSvt('Plan et argumentation', [['Plan cohérent qui répond à la problématique, paragraphes argumentés', 6]]),
+        degresSvt('Connaissances', [['Notions et mécanismes du programme mobilisés à bon escient', 4]]),
+        degresSvt('Documents', [['Données et documents du dossier exploités et cités', 4]]),
+        blocCriteres('Conclusion et expression', [['Conclusion qui répond à la problématique', 1], ['Expression claire et correcte', 1]])] },
+      { nom: 'Mobilisation des connaissances', famille: 'Écrit', fabrique: () => [
+        degresSvt('Connaissances', [['Définitions exactes et mécanismes expliqués', 10]]),
+        degresSvt('Illustration', [['Exemples pertinents', 5]]),
+        degresSvt('Rédaction', [['Réponse organisée et rédigée', 5]])] },
+      { nom: 'Étude d’un document', famille: 'Écrit', fabrique: () => [
+        degresSvt('Présentation', [['Source, nature et thème du document', 3]]),
+        degresSvt('Lecture des données', [['Phrases de lecture justes (unités, date, champ)', 5], ['Calculs justes (taux de variation, proportions…)', 4]]),
+        degresSvt('Interprétation', [['Mettre en évidence l’information utile et l’expliquer', 8]])] },
+      { nom: 'Exercice sur données quantitatives', famille: 'Écrit', fabrique: () => [
+        degresSvt('Calculs', [['Formule juste et résultat exact', 8]]),
+        degresSvt('Lecture', [['Phrase de lecture correcte et précise', 6]]),
+        degresSvt('Interprétation', [['Ce que montrent les résultats, en lien avec le cours', 6]])] },
+      { nom: 'Exposé ou débat', famille: 'Oral', fabrique: () => [
+        degresSvt('Contenu', [['Notions justes, arguments appuyés sur des faits et des données', 8]]),
+        degresSvt('Organisation', [['Propos structuré, durée respectée', 4]]),
+        degresSvt('Expression orale', [['Voix, regard, détaché de ses notes', 4]]),
+        blocCriteres('Échanges', [['Écoute les autres et répond avec justesse', 4]])] },
+    ],
+  },
 };
 const baremesDiscipline = () => BAREMES_DISCIPLINES[disciplineActive()] || null;
 // Activités (EPS) ou types d'épreuve (SVT) qui ont un modèle fourni, et niveaux proposés.

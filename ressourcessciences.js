@@ -118,6 +118,64 @@ const SOURCES_SCI = {
 const sourcesSci = r => [].concat(r.source || []).map(k => SOURCES_SCI[k]).filter(Boolean);
 const texteSourcesSci = r => { const s = sourcesSci(r); return s.length ? `D’après ${s.map(x => `${x.editeur || 'Eduscol'} : ${x.nom}`).join(' ; ')}` : ''; };
 
+/* ---------- Documents partagés par des collègues (v1.84) ----------
+   Entrée « Par auteur » : des enseignants partagent leurs propres documents (annales commentées, activités, cours).
+   Le fichier est livré avec l'appli dans le dossier « partages » (nom « partage-<discipline>-… », ajouté à FICHIERS
+   de sw.js ; copier-sur-cle.ps1 copie le dossier entier), jamais à la racine.
+   et la source affichée est le nom de l'auteur. `thematiques` = mises en avant sur la carte (la première est la principale) ;
+   `contenu` = les sujets ou parties du document, chacun avec ses thématiques. Ne jamais changer l'id d'une entrée publiée. */
+const PARTAGES_SCI = [
+  { id: 'partage-jouanne-annales-genetique-2025', discipline: 'svt', niveau: 'Tle', auteur: 'Alexandre Jouanne', date: '2026-11-30',
+    sorte: 'Annales commentées', titre: 'Bac 2025 — Génétique et robe claire d’un poulain', pages: 7,
+    theme: 'La Terre, la vie et l’organisation du vivant',
+    thematiques: ['Génétique et évolution', 'Brassage intrachromosomique (crossing-over)', 'Gènes liés', 'Maladie génétique (gène ednrb)'],
+    resume: 'Sujet officiel du bac repris en diaporama : chaque document est accompagné de questions guides pour mener l’analyse avec la classe, puis une conclusion rédigée sur les deux origines possibles de la robe très claire du poulain.',
+    contenu: [{ sujet: 'Bac Spé SVT 2025 — Métropole, jour 2 (exercice 2)', titre: 'Génétique et robe claire d’un poulain' }],
+    fichier: 'partages/partage-svt-annales-genetique-2025-jouanne.pdf' },
+  { id: 'partage-jouanne-annales-genetique-2024', discipline: 'svt', niveau: 'Tle', auteur: 'Alexandre Jouanne', date: '2026-11-30',
+    sorte: 'Annales commentées', titre: 'Bac 2024 — Une protéine « poison » du grain de pollen', pages: 7,
+    theme: 'La Terre, la vie et l’organisation du vivant',
+    thematiques: ['Génétique et évolution', 'Proportions des descendants en F2', 'Système poison / antidote', 'Mutations ponctuelles'],
+    resume: 'Sujet officiel du bac repris en diaporama : chaque document est accompagné de questions guides pour mener l’analyse avec la classe, puis une conclusion rédigée qui explique l’écart entre proportions attendues et obtenues en F2.',
+    contenu: [{ sujet: 'Bac Spé SVT 2024 — Asie, jour 2 (exercice 2)', titre: 'Une protéine « poison » du grain de pollen' }],
+    fichier: 'partages/partage-svt-annales-genetique-2024-jouanne.pdf' },
+  { id: 'partage-jouanne-annales-climat-2026', discipline: 'svt', niveau: 'Tle', auteur: 'Alexandre Jouanne', date: '2026-11-30',
+    sorte: 'Annales commentées', titre: 'Bac 2026 — Éruptions volcaniques majeures et température', pages: 8,
+    theme: 'Enjeux contemporains de la planète',
+    thematiques: ['Les climats de la Terre', 'Aérosols soufrés et albédo', 'CO₂ et effet de serre', 'Altération des silicates', 'Échelles de temps'],
+    resume: 'Sujet officiel du bac repris en diaporama : trapps, gaz volcaniques, éruption du Pinatubo, altération des basaltes. Questions guides pour chaque document, puis une conclusion rédigée : refroidissement à court terme, réchauffement à moyen terme, refroidissement à long terme.',
+    contenu: [{ sujet: 'Bac Spé SVT 2026 — Métropole, jour 1 (exercice 2)', titre: 'Effets d’éruptions volcaniques majeures sur la température atmosphérique' }],
+    fichier: 'partages/partage-svt-annales-climat-2026-jouanne.pdf' },
+  { id: 'partage-jouanne-annales-climat-2024', discipline: 'svt', niveau: 'Tle', auteur: 'Alexandre Jouanne', date: '2026-11-30',
+    sorte: 'Annales commentées', titre: 'Bac 2024 — La grotte Cosquer, témoin du changement climatique', pages: 8,
+    theme: 'Enjeux contemporains de la planète',
+    thematiques: ['Les climats de la Terre', 'Indices des climats passés', 'Foraminifères et pollens', 'Niveau de la mer', 'δ¹⁸O des glaces'],
+    resume: 'Sujet officiel du bac repris en diaporama : datation au carbone 14, foraminifères, paléorivages, pollens et glaces du Groenland. Questions guides pour chaque document, puis une conclusion rédigée sur le passage du dernier maximum glaciaire au climat actuel.',
+    contenu: [{ sujet: 'Bac Spé SVT 2024 — Amérique du Nord, jour 2 (exercice 2)', titre: 'La grotte Cosquer : témoin du changement climatique' }],
+    fichier: 'partages/partage-svt-annales-climat-2024-jouanne.pdf' },
+  { id: 'partage-jouanne-annales-plantes-2023', discipline: 'svt', niveau: 'Tle', auteur: 'Alexandre Jouanne', date: '2026-11-30',
+    sorte: 'Annales commentées', titre: 'Bac 2023 — Le gui, de la plante sauvage à la plante domestiquée', pages: 7,
+    theme: 'La Terre, la vie et l’organisation du vivant',
+    thematiques: ['La plante, productrice de matière organique', 'Vie fixée et collaborations animales', 'Dissémination des graines', 'Photosynthèse', 'Sève brute et xylème'],
+    resume: 'Sujet officiel du bac repris en diaporama : baies et viscine, dissémination par la grive, germination, échanges gazeux et pigments, suçoir. Questions guides pour chaque document, puis une conclusion rédigée : le gui, plante hémiparasite.',
+    contenu: [{ sujet: 'Bac Spé SVT 2023 — Nouvelle-Calédonie, jour 1 (exercice 2)', titre: 'De la plante sauvage à la plante domestiquée' }],
+    fichier: 'partages/partage-svt-annales-plantes-2023-jouanne.pdf' },
+  { id: 'partage-jouanne-annales-plantes-2026', discipline: 'svt', niveau: 'Tle', auteur: 'Alexandre Jouanne', date: '2026-11-30',
+    sorte: 'Annales commentées', titre: 'Bac 2026 — L’Amaranthe de Palmer résistante à l’herbicide', pages: 7,
+    theme: 'Enjeux contemporains de la planète',
+    thematiques: ['De la plante sauvage à la plante domestiquée', 'Résistance aux herbicides', 'Duplication de gènes', 'Enzyme et inhibition', 'Sélection'],
+    resume: 'Sujet officiel du bac repris en diaporama : plants traités ou non, rôle de l’EPSP synthase, cassette EPSPS, mode d’action de l’herbicide, shikimate. Questions guides pour chaque document, puis une conclusion rédigée sur la sélection de plantes résistantes.',
+    contenu: [{ sujet: 'Bac Spé SVT 2026 — Métropole, jour 1, remplacement (exercice 2)', titre: 'Un mécanisme de résistance des plantes' }],
+    fichier: 'partages/partage-svt-annales-plantes-2026-jouanne.pdf' },
+];
+const partagesSciDispo = () => PARTAGES_SCI.filter(p => p.discipline === disciplineActive());
+// Auteurs de la discipline, du plus prolifique au moins prolifique, puis par ordre alphabétique.
+function auteursSci() {
+  const n = new Map();
+  for (const p of partagesSciDispo()) n.set(p.auteur, (n.get(p.auteur) || 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'fr')).map(([nom, nb]) => ({ nom, nb }));
+}
+
 /* ---------- La banque livrée avec l'appli ---------- */
 
 const RESSOURCES_SCIENCES = [
@@ -2297,7 +2355,10 @@ function etatSci(c) {
   if (e.theme && !THEMES_SCI[disciplineActive()]?.[e.niveau]?.[e.theme]) e.theme = '';
   if (e.comp && !competenceSci(e.niveau, e.comp)) e.comp = '';
   // Entrée « par compétence » (comp) ou « par programme » (prog) ; e.prog = code d'une partie ou d'une thématique.
-  if (!partiesProgSci(disciplineActive(), e.niveau).length) e.entree = 'comp';
+  // … ou « par auteur » (auteur) : documents partagés par des collègues, tous niveaux confondus.
+  if (e.entree === 'prog' && !partiesProgSci(disciplineActive(), e.niveau).length) e.entree = 'comp';
+  if (e.entree === 'auteur' && !partagesSciDispo().length) e.entree = 'comp';
+  if (e.auteur && !partagesSciDispo().some(p => p.auteur === e.auteur)) e.auteur = '';
   if (e.prog && !elementProgSci(disciplineActive(), e.niveau, e.prog)) e.prog = '';
   return e;
 }
@@ -2308,8 +2369,64 @@ const ressourcesSciProg = (e, code = e.prog) => ressourcesSciDe(e, '').filter(r 
 
 const rsciOuverts = new Set();
 
+// Boutons « Chercher » : par compétence, par programme (s'il existe pour le niveau), par auteur (s'il y a des partages).
+function htmlEntreesSci(e, parties) {
+  const entrees = [['comp', 'Par compétence'], ...(parties.length ? [['prog', 'Par programme']] : []), ...(partagesSciDispo().length ? [['auteur', 'Par auteur']] : [])];
+  const active = e.entree === 'auteur' ? 'auteur' : e.entree === 'prog' && parties.length ? 'prog' : 'comp';
+  return entrees.length > 1 ? `<div class="etape-res"><span class="aide">Chercher</span>
+    <div class="filtres-ecole" role="group" aria-label="Chercher par">${entrees.map(([k, t]) => `<button type="button"
+      class="puce-ecole${active === k ? ' actif' : ''}" data-rsci="entree" data-arg="${k}" aria-pressed="${active === k}">${t}</button>`).join('')}</div></div>` : '';
+}
+
+// Entrée « Par auteur » : la liste des collègues qui partagent, puis leurs documents rangés par niveau.
+function htmlPartagesSciences(e, parties) {
+  const auteurs = auteursSci(), tous = partagesSciDispo();
+  const liste = tous.filter(p => !e.auteur || p.auteur === e.auteur);
+  const niveaux = NIVEAUX_LYCEE_SCI.filter(n => liste.some(p => p.niveau === n));
+  return `<div class="ressources">
+    <div class="tete-res"><h2>${iconeEcole('livre')}Ressources</h2></div>
+    <p class="aide">Des collègues partagent ici leurs propres documents (annales commentées, activités, cours) : choisis un auteur pour voir tout ce qu’il a mis en ligne, tous niveaux confondus. Le nom de l’auteur est la source de chaque document.</p>
+    <div class="choix-res">${htmlEntreesSci(e, parties)}</div>
+    <div class="colonnes-res">
+      <nav class="liste-comp-res" aria-label="Auteurs">
+        <div class="titre-colonne-res"><span class="num-res">2</span> <b>Auteur</b></div>
+        <button type="button" class="obj-res tout-res${!e.auteur ? ' actif' : ''}" data-rsci="auteur" data-arg="" aria-pressed="${!e.auteur}">
+          <span class="texte-obj-res">Tous les auteurs</span><span class="pied-obj-res"><span class="nb-res">${tous.length}</span></span></button>
+        ${auteurs.map(a => `<button type="button" class="obj-res auteur-res${a.nom === e.auteur ? ' actif' : ''}" data-rsci="auteur" data-arg="${esc(a.nom)}" aria-pressed="${a.nom === e.auteur}">
+          <span class="texte-obj-res"><b>${esc(a.nom)}</b></span><span class="pied-obj-res"><span class="aide">${a.nb > 1 ? `${a.nb} documents` : '1 document'}</span><span class="nb-res">${a.nb}</span></span></button>`).join('')}
+      </nav>
+      <section class="resultats-res" aria-live="polite">
+        <h3>${e.auteur ? `Documents de ${esc(e.auteur)}` : 'Tous les documents partagés'}</h3>
+        ${niveaux.map(n => `<h4 class="niveau-partage">${esc(NOMS_NIVEAUX_SCI[n])}</h4>
+          <div class="cartes-res">${liste.filter(p => p.niveau === n).map(cartePartageSci).join('')}</div>`).join('')
+          || '<div class="vide-res"><p>Pas encore de document partagé.</p></div>'}
+      </section>
+    </div>
+  </div>`;
+}
+
+function cartePartageSci(p) {
+  const [principale, ...autres] = p.thematiques || [];
+  return `<article class="carte-res carte-partage" data-partage="${esc(p.id)}">
+    <div class="haut-carte-res"><span class="sorte-res">${iconeEcole('dossier')}${esc(p.sorte || 'Document partagé')}</span>
+      ${p.pages ? `<span class="aide">${p.pages} pages</span>` : ''}<span class="espace"></span><span class="badge-niveau">${esc(p.niveau)}</span></div>
+    ${principale ? `<p class="themes-partage"><span class="theme-partage principal">${esc(principale)}</span>${autres.map(t => `<span class="theme-partage">${esc(t)}</span>`).join('')}</p>` : ''}
+    <h4>${esc(p.titre)}</h4>
+    ${p.theme ? `<p class="aide">${esc(p.theme)}</p>` : ''}
+    ${p.resume ? `<p>${esc(p.resume)}</p>` : ''}
+    ${p.contenu?.length ? `<ul class="contenu-partage">${p.contenu.map(s => `<li><b>${esc(s.sujet)}</b> · ${esc(s.titre)}
+      ${s.thematiques?.length ? `<span class="themes-sujet-partage">${s.thematiques.map(t => `<span>${esc(t)}</span>`).join('')}</span>` : ''}</li>`).join('')}</ul>` : ''}
+    <p class="source-res">Source : <b>${esc(p.auteur)}</b>${p.date ? ` · mis en ligne le ${esc(new Date(p.date + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }))}` : ''}</p>
+    <div class="actions-res">
+      <button type="button" class="primaire" data-rsci="ouvrirPartage" data-arg="${esc(p.id)}">${iconeEcole('regarder')}Ouvrir le document</button>
+      <button type="button" data-rsci="telechargerPartage" data-arg="${esc(p.id)}">${iconeEcole('telecharger')}Télécharger</button>
+    </div>
+  </article>`;
+}
+
 function htmlRessourcesSciences(c) {
   const e = etatSci(c), disc = disciplineActive(), dispo = ressourcesSciDispo();
+  if (e.entree === 'auteur') return htmlPartagesSciences(e, partiesProgSci(disc, e.niveau));
   const themes = THEMES_SCI[disc]?.[e.niveau] || {};
   const toutes = ressourcesSciDe(e, ''), comps = competencesSci(e.niveau);
   const compte = new Map(comps.map(a => [a.code, toutes.filter(r => r.competences.includes(a.code)).length]));
@@ -2343,9 +2460,7 @@ function htmlRessourcesSciences(c) {
           const a = dispo.some(r => r.niveau === n);
           return `<button type="button" class="puce-ecole${n === e.niveau ? ' actif' : ''}" data-rsci="niveau" data-arg="${n}" aria-pressed="${n === e.niveau}"${a ? '' : ' disabled title="Bientôt"'}>${esc(NOMS_NIVEAUX_SCI[n])}${a ? '' : ' <span class="aide">bientôt</span>'}</button>`;
         }).join('')}</div></div>
-      ${parties.length ? `<div class="etape-res"><span class="aide">Chercher</span>
-        <div class="filtres-ecole" role="group" aria-label="Chercher par">${[['comp', 'Par compétence'], ['prog', 'Par programme']].map(([k, t]) => `<button type="button"
-          class="puce-ecole${(parProg ? 'prog' : 'comp') === k ? ' actif' : ''}" data-rsci="entree" data-arg="${k}" aria-pressed="${(parProg ? 'prog' : 'comp') === k}">${t}</button>`).join('')}</div></div>` : ''}
+      ${htmlEntreesSci(e, parties)}
       ${Object.keys(themes).length ? `<div class="etape-res"><span class="aide">Thème</span>
         <div class="filtres-ecole" role="group" aria-label="Thème">${[['', 'Tous'], ...Object.entries(themes)].map(([k, t]) => `<button type="button" class="puce-ecole${k === (e.theme || '') ? ' actif' : ''}"
           data-rsci="theme" data-arg="${k}" aria-pressed="${k === (e.theme || '')}">${esc(t)}</button>`).join('')}</div></div>` : ''}
@@ -2415,6 +2530,18 @@ document.addEventListener('click', ev => {
     case 'entree': etat.entree = arg; break;
     case 'comp': etat.comp = arg; break;
     case 'prog': etat.prog = arg; break;
+    case 'auteur': etat.auteur = arg; break;
+    case 'ouvrirPartage': case 'telechargerPartage': {
+      const p = PARTAGES_SCI.find(x => x.id === arg);
+      if (!p) return;
+      if (b.dataset.rsci === 'ouvrirPartage') { window.open(p.fichier, '_blank', 'noopener'); return; }
+      return lancer(async () => {
+        const rep = await fetch(p.fichier);
+        if (!rep.ok) throw new Error('Document introuvable dans l’appli.');
+        telechargerBlob(await rep.blob(), `${p.titre} (${p.auteur}).pdf`.replace(/[\\/:*?"<>|]/g, ''));
+        toast('Document enregistré dans tes téléchargements', 'ok');
+      });
+    }
     case 'toutesComp': etat.toutesComp = !etat.toutesComp; break;
     case 'sujet': return lancer(() => preparerSujetSci(r));
     case 'activite': return lancer(() => apercuActiviteSci(r));
@@ -2422,7 +2549,7 @@ document.addEventListener('click', ev => {
   }
   memoriserUi();
   rendre();
-  if ((b.dataset.rsci === 'comp' || b.dataset.rsci === 'prog') && innerWidth < 900) $('.resultats-res')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (['comp', 'prog', 'auteur'].includes(b.dataset.rsci) && innerWidth < 900) $('.resultats-res')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 document.addEventListener('toggle', ev => {
   const id = ev.target.dataset?.rsciDetails;

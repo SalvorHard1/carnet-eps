@@ -3493,6 +3493,19 @@ button > .ic-emoji.seule:only-child { width: 1.3em; height: 1.3em; }
 .source-res { font-size: 12px; color: var(--texte2); }
 .source-res a { color: inherit; }
 .actions-res { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 6px; }
+/* Carnets de sciences, entrée « par auteur » : documents partagés par des collègues (v1.84) */
+.niveau-partage { margin: 4px 0 8px; font-size: 14px; color: var(--texte2); text-transform: uppercase; letter-spacing: .03em; }
+.niveau-partage ~ .niveau-partage { margin-top: 18px; }
+.carte-res.carte-partage { border-left: 4px solid var(--accent); }
+.themes-partage { display: flex; flex-wrap: wrap; gap: 6px; }
+.theme-partage { display: inline-block; padding: 2px 9px; border-radius: calc(999px * var(--arrondi, 1)); font-size: 12.5px; font-weight: 600;
+  color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+.theme-partage.principal { font-size: 14px; padding: 3px 11px; color: #fff; background: var(--accent); border-color: var(--accent); }
+.contenu-partage { margin: 2px 0; padding-left: 18px; font-size: 14px; }
+.contenu-partage li { margin-bottom: 6px; }
+.themes-sujet-partage { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.themes-sujet-partage > span { padding: 0 6px; font-size: 12px; color: var(--texte2); border: 1px solid var(--bord); border-radius: calc(4px * var(--arrondi, 1)); }
+.obj-res.auteur-res .texte-obj-res b { font-size: 14px; }
 .vide-res { padding: 24px; text-align: center; background: var(--surface); border: 1px dashed var(--bord); border-radius: calc(10px * var(--arrondi, 1)); }
 .grille-reglages-res { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 12px; align-items: end; margin-bottom: 12px; }
 .grille-reglages-res label:first-child { grid-column: 1 / -1; }

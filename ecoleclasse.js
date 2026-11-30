@@ -13,11 +13,11 @@ OUTILS.push(
   { id: 'metiers', famille: 'classe', disciplines: ['ecole'], icone: '', nom: 'Métiers de la classe', info: 'Qui distribue, qui efface : les métiers tournent chaque semaine', classe: true, eleve: false, sansEffacer: true },
   { id: 'coupons', famille: 'classe', disciplines: ['ecole'], icone: '', nom: 'Coupons rendus', info: 'Autorisation, sortie, cantine : qui a rendu son papier', classe: true, eleve: false, sansEffacer: true },
   { id: 'biblio', famille: 'classe', disciplines: ['ecole'], icone: '', nom: 'Bibliothèque', info: 'Les livres prêtés et à rendre, élève par élève', classe: true, eleve: false, sansEffacer: true },
-  { id: 'minuteur', famille: 'temps', disciplines: ['ecole', 'anglais'], icone: '', nom: 'Minuteur visuel', info: 'Le temps qui reste, en grand disque qui se vide', sansEffacer: true },
+  { id: 'minuteur', famille: 'temps', disciplines: ['ecole', 'anglais', 'ses'], icone: '', nom: 'Minuteur visuel', info: 'Le temps qui reste, en grand disque qui se vide', sansEffacer: true },
   { id: 'journee', famille: 'temps', disciplines: ['ecole'], icone: '', nom: 'Journée', info: 'Le déroulé de la journée au tableau, l’étape en cours en évidence', classe: true, sansEffacer: true },
-  { id: 'parole', famille: 'groupes', disciplines: ['ecole', 'anglais'], icone: '', nom: 'Tour de parole', info: 'Qui a déjà parlé : donner la parole à ceux qu’on entend moins', classe: true, eleve: false, sansEffacer: true },
-  { id: 'sonore', famille: 'groupes', disciplines: ['ecole', 'anglais'], icone: '', nom: 'Niveau sonore', info: 'Le bruit de la classe en jauge ; rien n’est enregistré', eleve: false, sansEffacer: true },
-  { id: 'consignes', famille: 'groupes', disciplines: ['ecole', 'anglais'], icone: '', nom: 'Consignes en grand', info: 'Seul, à deux, en silence… la façon de travailler, affichée', sansEffacer: true },
+  { id: 'parole', famille: 'groupes', disciplines: ['ecole', 'anglais', 'ses'], icone: '', nom: 'Tour de parole', info: 'Qui a déjà parlé : donner la parole à ceux qu’on entend moins', classe: true, eleve: false, sansEffacer: true },
+  { id: 'sonore', famille: 'groupes', disciplines: ['ecole', 'anglais', 'ses'], icone: '', nom: 'Niveau sonore', info: 'Le bruit de la classe en jauge ; rien n’est enregistré', eleve: false, sansEffacer: true },
+  { id: 'consignes', famille: 'groupes', disciplines: ['ecole', 'anglais', 'ses'], icone: '', nom: 'Consignes en grand', info: 'Seul, à deux, en silence… la façon de travailler, affichée', sansEffacer: true },
 );
 // Dans chaque famille, les outils dans l'ordre voulu (Minuteur et Journée avant Ateliers). Équipes reste avant Tirage : l'ordre des outils de l'EPS ne change pas.
 {
