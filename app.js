@@ -1,5 +1,5 @@
 'use strict';
-const VERSION_APP = '1.77.1'; // garder identique à VERSION dans sw.js
+const VERSION_APP = '1.83.0'; // garder identique à VERSION dans sw.js
 
 const $ = (s, racine = document) => racine.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -857,7 +857,7 @@ function absencesEleve(el) {
     jours.get(date).push({ code, quoi });
   };
   for (const e of evalsDe(el.classeId)) noter(e.date, Donnees.note(e.id, el.id), e.titre);
-  for (const s of seancesDe(el.classeId)) noter(s.date, Donnees.note(s.id, el.id), s.titre);
+  for (const s of seancesDe(el.classeId)) for (const code of codesLecon(s.id, el.id)) noter(s.date, code, s.titre); // (motifs cumulés de l'appel)
   const n = jours.size;
   return {
     n, periode: periodesAnnee().find(x => x.id === p),
@@ -896,7 +896,7 @@ function oublisTenue(el) {
   for (const s of seancesDe(el.classeId)) {
     if (!s.date || anneeScolaire(s.date) !== annee || periodeDe(s.date) !== p) continue;
     const enCase = (s.indicateurs || []).some(ind => statutCase(Donnees.note(s.id, el.id, ind.id) || '') === 'TEN');
-    if (statutEnt(s.id, el.id) !== 'TEN' && !enCase) continue;
+    if (!codesLecon(s.id, el.id).includes('TEN') && !enCase) continue;
     if (!jours.has(s.date)) jours.set(s.date, []);
     jours.get(s.date).push(s.titre);
   }
@@ -3173,6 +3173,32 @@ async function boutonVersion() {
 /* ---------- Nouveautés : montrées une fois par appareil, après une mise à jour ---------- */
 
 const NOUVEAUTES = [
+  { version: '1.83.0', titre: 'Anglais : le bilan par activité langagière', discipline: ['anglais'], points: [
+    '<b>Notes › 💬 Activités langagières</b> : pour chaque élève, le degré moyen en compréhension de l’oral et de l’écrit, expression orale, interaction, expression écrite et médiation, sur la période choisie. Une ligne pour la classe, le nombre d’évaluations par activité, et celles qui n’ont jamais été évaluées.',
+    'L’appli rattache chaque compétence du programme à son activité ; une évaluation nommée « Compréhension de l’oral », « Expression écrite »… compte pour cette activité. Les relevés des séances peuvent s’y ajouter (case à cocher).',
+    '<b>Appréciations</b> : quand une activité est nettement plus faible, la phrase peut le dire (« Les acquis, notamment à l’oral, sont à consolider. »).',
+  ] },
+  { version: '1.82.0', titre: 'Anglais : appréciations et outils pour l’oral', discipline: ['anglais'], points: [
+    '<b>Appréciations</b> : bien plus de tournures propres à l’anglais (compréhension, expression, prise de parole, vocabulaire), sans jamais comparer l’élève à la classe.',
+    '<b>Outils</b> : Prise de parole (qui a parlé, proposer ceux qu’on entend moins, puis « Vers une séance »), Niveau sonore, Minuteur visuel, Consignes en grand en anglais (Listen!, Pair work…), Binômes d’interaction.',
+  ] },
+  { version: '1.81.0', titre: 'Nouveau : un carnet d’anglais', points: [
+    'Dans <b>⚙ Réglages › Discipline</b>, un collègue d’anglais peut choisir <b>Anglais</b> : appel, séances, évaluations par activité langagière, appréciations et barèmes propres à l’anglais.',
+    'Compétences officielles : programme de 2025 (BO n° 22 du 29 mai 2025) en 6e, 5e et au lycée ; cycle 4 de 2020 en 4e et 3e, jusqu’à l’arrivée du nouveau programme.',
+  ] },
+  { version: '1.80.0', titre: 'Tournoi : les couleurs de chasubles', discipline: ['eps'], points: [
+    '<b>Outils › Tournoi</b> : chaque participant a sa pastille de chasuble, dans le classement et à chaque match. Touche son nom dans « Chasubles » pour changer la couleur, avant ou pendant le tournoi.',
+    '« Équipe Rouge » passée en bleu cyan devient « Équipe Bleu cyan », dans le tournoi comme dans le générateur d’équipes. Couleur déjà prise : les deux échangent.',
+  ] },
+  { version: '1.79.0', titre: 'Appel cumulé et couleurs de chasubles', discipline: ['eps'], points: [
+    '<b>Appel</b> : plusieurs boutons pour un même élève, par exemple présent, en retard, oubli de tenue et malade. Tout est compté dans sa fiche (retards, oublis de tenue, santé). Présent et absent restent impossibles ensemble.',
+    '<b>Outils › Équipes</b> : touche le nom d’une équipe pour choisir sa couleur de chasuble (bleu cyan, bleu clair, vert foncé, bordeaux, fluo…). Si la couleur est déjà prise, les deux équipes échangent ; les équipes refaites gardent tes couleurs.',
+  ] },
+  { version: '1.78.0', titre: 'Appréciations de SVT et de physique-chimie : bien plus de tournures', discipline: ['svt', 'pc'], points: [
+    'Beaucoup plus de formulations proposées (bilans d’ouverture, attitude, écrits, exercices, résultats, conseils de fin), écrites d’après des appréciations de collègues de SVT et de physique-chimie.',
+    'La SVT et la physique-chimie ont chacune <b>leurs propres tournures</b> : deux collègues de la même classe qui utilisent l’appli ne proposent plus les mêmes phrases pour un même élève.',
+    '« 🎲 Autre formulation » change davantage le texte, même avec les réglages de base.',
+  ] },
   { version: '1.77.0', titre: 'Ressources de SVT : plus de choix pour chaque partie du programme', discipline: ['svt'], points: [
     '<b>11 nouvelles activités</b> : microfossiles de la crise Crétacé-Paléocène, hormones et activité sexuelle chez plusieurs mammifères, microbiote et fibres, pictogrammes de danger, matériel biologique, production végétale ou animale, engrais NPK, commande hormonale des testicules, contraception masculine, éléphantes d’Addo (dérive génétique), chants de rainettes (spéciation).',
     '<b>4 nouvelles évaluations types</b> sur 20 avec grille : crise Crétacé-Paléocène, circuit de la récompense, microbiote et masse grasse, fertilisation raisonnée.',

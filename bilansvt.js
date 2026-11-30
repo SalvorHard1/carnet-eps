@@ -21,6 +21,7 @@ function htmlBoutonsBilansSvt(c) {
   const ref = REFERENTIEL.refs[referentielDuNiveau(c.niveau)];
   return ` <button data-bilan-svt="competences" title="Compétences évaluées sur la période, et celles qui ne l’ont jamais été">🎯 Compétences</button>`
     + (ref?.socle ? ` <button data-bilan-svt="socle" title="Degré par domaine du socle et positionnement de la période, à reporter dans le LSU">🧭 Socle</button>` : '')
+    + (typeof avecBilanActivites === 'function' && avecBilanActivites() ? ` <button data-bilan-svt="activites" title="Degré moyen de chaque élève en compréhension, expression, interaction et médiation">💬 Activités langagières</button>` : '')
     + ` <button data-bilan-svt="rendu" title="Comptes rendus et devoirs rendus, en retard, non rendus">📄 Travail rendu</button>`;
 }
 
@@ -55,17 +56,18 @@ function derniersDegres(c, periode) {
 
 // Fenêtre d'un bilan : la période se change dans la fenêtre (le contenu se redessine).
 async function ouvrirBilanSvt(c, quoi, periode = periodeAffichee()) {
-  const titres = { competences: '🎯 Compétences', socle: '🧭 Socle commun', rendu: '📄 Travail rendu' };
-  const corps = { competences: htmlCouverture, socle: htmlSocle, rendu: htmlTravailRendu }[quoi];
+  const titres = { competences: '🎯 Compétences', socle: '🧭 Socle commun', rendu: '📄 Travail rendu', activites: '💬 Activités langagières' };
+  const corps = { competences: htmlCouverture, socle: htmlSocle, rendu: htmlTravailRendu, activites: (x, p) => htmlBilanActivites(x, p) }[quoi]; // (activites : bilanlangues.js)
   const { d, resultat } = ouvrirModale(`${titres[quoi]} — ${c.nom}`, `<div data-bs-corps>${corps(c, periode)}</div>`,
     '<button type="button" data-bs="copier">📋 Copier</button><span class="espace"></span><button type="button" data-fermer class="primaire">Fermer</button>', 'modale-large bilan-svt');
   d.addEventListener('change', e => {
+    if (e.target.matches('[data-bs-option]')) { optionsBilanActivites[e.target.dataset.bsOption] = e.target.checked; $('[data-bs-corps]', d).innerHTML = corps(c, periode); return; } // (bilanlangues.js)
     if (!e.target.matches('[data-bs-periode]')) return;
     periode = e.target.value;
     $('[data-bs-corps]', d).innerHTML = corps(c, periode);
   });
   d.addEventListener('click', e => {
-    if (e.target.closest('[data-bs="copier"]')) lancer(() => copierTexte({ competences: texteCouverture, socle: texteSocle, rendu: texteTravailRendu }[quoi](c, periode)));
+    if (e.target.closest('[data-bs="copier"]')) lancer(() => copierTexte({ competences: texteCouverture, socle: texteSocle, rendu: texteTravailRendu, activites: (x, p) => texteBilanActivites(x, p) }[quoi](c, periode)));
   });
   await resultat;
 }

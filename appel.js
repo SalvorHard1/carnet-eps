@@ -1,8 +1,11 @@
 ﻿'use strict';
 // Onglet « ✅ Appel » : la présence du jour, élève par élève — Présent, Absent, Retard, Oubli de tenue, Malade, Blessé ou Autre.
+// Les boutons se cumulent (v1.79) : Présent + Retard + Oubli de tenue + Malade, par exemple. Présent et Absent s'excluent
+// (Retard et Oubli de tenue supposent la présence ; Malade, Blessé ou Autre peuvent aussi préciser une absence).
 // Dès le premier toucher, l'appel est rangé dans la leçon du jour (créée si besoin, « Leçon du 14 oct. ») :
-//   - colonne « Présence » (Présent, ou Retard : présent mais arrivé en retard) pour les présents ;
-//   - statut de toute la leçon pour les autres : ABS, TEN (oubli de tenue), MAL, BLE ou AUT, comme dans la grille des leçons.
+//   - colonne « Présence » : Présent, ou Retard (présent, arrivé en retard) ;
+//   - statut de toute la leçon = premier motif : ABS, TEN (oubli de tenue), MAL, BLE ou AUT, comme dans la grille des leçons ;
+//   - motifs suivants dans la note « appel-plus » (codes séparés par une espace) : lire les motifs par codesLecon().
 // Les outils du jour (équipes, tirage…) laissent donc de côté les absents. La leçon se complète ensuite dans l'onglet Leçons.
 // (Fichier chargé avant app.js : il n'utilise les outils d'app.js qu'au moment des appels.)
 
@@ -29,6 +32,15 @@ const CODES_APPEL = ETATS_APPEL.map(x => x[0]).filter(k => !['present', 'RET'].i
 
 const dateAppel = () => ui.dateAppel || aujourdhui();
 
+// Motifs cumulés d'un élève sur une leçon : le statut + les motifs en plus de l'appel
+// (ignorés si le statut a été effacé dans la grille des leçons).
+const ID_APPEL_PLUS = 'appel-plus';
+const motifsEnPlus = (seanceId, eleveId) => String(Donnees.note(seanceId, eleveId, ID_APPEL_PLUS) || '').split(' ').filter(Boolean);
+function codesLecon(seanceId, eleveId) {
+  const st = statutEnt(seanceId, eleveId);
+  return st ? [...new Set([st, ...motifsEnPlus(seanceId, eleveId)])] : [];
+}
+
 // Leçon du jour qui reçoit l'appel : celle qui a déjà la colonne « Présence », sinon la première leçon de ce jour
 // (la colonne lui est ajoutée), sinon une nouvelle leçon. null si rien n'existe et creer = false.
 function seanceAppel(c, date, creer = false) {
@@ -44,13 +56,16 @@ function seanceAppel(c, date, creer = false) {
   return s;
 }
 
-// État d'un élève dans l'appel : 'present', 'ABS', 'TEN', un autre statut de la leçon (DISP, BLE…) ou '' (pas encore fait).
+// État d'un élève dans l'appel : ensemble des boutons allumés ('present', 'RET', 'ABS', 'TEN', 'MAL'…, ou un autre
+// statut de la leçon : DISP…). Vide : pas encore pointé.
 function etatAppel(s, el) {
-  if (!s) return '';
-  const st = statutEnt(s.id, el.id);
-  if (st) return st;
+  const e = new Set();
+  if (!s) return e;
   const p = Donnees.note(s.id, el.id, ID_PRESENCE);
-  return p === 'Présent' ? 'present' : p === 'Retard' ? 'RET' : '';
+  if (p === 'Présent' || p === 'Retard') e.add('present');
+  if (p === 'Retard') e.add('RET');
+  for (const k of codesLecon(s.id, el.id)) e.add(k);
+  return e;
 }
 
 function htmlAppel(c) {
@@ -61,8 +76,9 @@ function htmlAppel(c) {
   }
   const date = dateAppel(), s = seanceAppel(c, date), boutons = etatsAppel();
   const etats = new Map(eleves.map(el => [el.id, etatAppel(s, el)]));
-  const nb = e => [...etats.values()].filter(x => x === e).length;
-  const autres = [...etats.values()].filter(x => x && !['present', 'RET', ...CODES_APPEL].includes(x)).length, reste = nb('');
+  const nb = k => [...etats.values()].filter(x => x.has(k)).length;
+  const connus = ['present', 'RET', ...CODES_APPEL], horsAppel = x => [...x].filter(k => !connus.includes(k));
+  const autres = [...etats.values()].filter(x => horsAppel(x).length).length, reste = [...etats.values()].filter(x => !x.size).length;
   return `
     <div class="outils">
       <h2>${iconeEcole('appel')}Appel — ${esc(c.nom)}</h2>
@@ -81,38 +97,52 @@ function htmlAppel(c) {
       ${autres ? `<span class="pastille-appel">${autres} autre${autres > 1 ? 's' : ''} statut${autres > 1 ? 's' : ''} (dispensé…)</span>` : ''}
       ${reste ? `<span class="aide">${reste} à pointer</span>` : `<span class="aide appel-fini">${iconeEcole('coche')}Appel terminé</span>`}
     </div>
-    <p class="aide">${s ? `Enregistré dans la ${esc(motMin('lecon'))} <b>« ${esc(s.titre)} »</b> du ${esc(dateCourte(date))} (onglet ${esc(mot('lecons'))}).`
+    <p class="aide">Plusieurs boutons possibles pour un élève (présent, en retard et malade, par exemple) ; présent et absent s’excluent.
+      ${s ? `Enregistré dans la ${esc(motMin('lecon'))} <b>« ${esc(s.titre)} »</b> du ${esc(dateCourte(date))} (onglet ${esc(mot('lecons'))}).`
     : `Au premier toucher, une ${esc(motMin('lecon'))} « ${esc(mot('lecon')[0].toUpperCase() + mot('lecon').slice(1))} du ${esc(dateCourte(date))} » est créée (ou celle de ce jour est complétée).`}</p>
     <ul class="liste-appel">${eleves.map(el => {
       const e = etats.get(el.id), disp = dispenseLe(el, date);
-      return `<li class="ligne-appel${e ? ' etat-' + e : ''}">
+      // Couleur de la ligne : absent, sinon le premier motif (retard, tenue…), sinon présent.
+      const principal = e.has('ABS') ? 'ABS' : e.has('RET') ? 'RET' : [...e].find(k => k !== 'present') || (e.size ? 'present' : '');
+      return `<li class="ligne-appel${principal ? ' etat-' + principal : ''}">
         <span class="nom-appel">${Trombi.mini(el)}<b>${esc(el.nom)}</b> ${esc(el.prenom)}${disp ? ' <span class="badge-disp encours">dispensé</span>' : ''}
           ${badgeAlerte(el, absencesEleve(el))}${badgeTenue(el, oublisTenue(el))}
-          ${e &&!['present', 'RET', ...CODES_APPEL].includes(e) ? `<span class="aide">· ${esc(STATUTS_ENT[e] || e)}</span>` : ''}</span>
+          ${horsAppel(e).length ? `<span class="aide">· ${esc(horsAppel(e).map(k => STATUTS_ENT[k] || k).join(', '))}</span>` : ''}</span>
         <span class="boutons-appel" role="group" aria-label="Appel de ${esc(el.nom)} ${esc(el.prenom)}">${boutons.map(x => {
           const [k, icone] = x, nom = esc(nomEtatAppel(x));
-          return `<button class="bouton-appel b-${k}${e === k ? ' choisi' : ''}" data-appel="marquer" data-arg="${el.id}|${k}" aria-pressed="${e === k}" title="${nom}">${pictoAppel(k, icone)}<span class="libelle-appel">${nom}</span><span class="libelle-court">${esc(nomCourtAppel(nomEtatAppel(x)))}</span></button>`;
+          return `<button class="bouton-appel b-${k}${e.has(k) ? ' choisi' : ''}" data-appel="marquer" data-arg="${el.id}|${k}" aria-pressed="${e.has(k)}" title="${nom}">${pictoAppel(k, icone)}<span class="libelle-appel">${nom}</span><span class="libelle-court">${esc(nomCourtAppel(nomEtatAppel(x)))}</span></button>`;
         }).join('')}</span>
       </li>`;
     }).join('')}</ul>`;
 }
 
-// Pointer un élève (toucher le même bouton une 2e fois : on enlève).
-function marquerAppel(c, eleveId, etat) {
-  const date = dateAppel(), s = seanceAppel(c, date, true), el = Donnees.get('eleves', eleveId);
-  if (!el) return;
-  const avant = etatAppel(s, el), nouveau = avant === etat ? '' : etat;
-  const statut = statutEnt(s.id, el.id);
-  if (nouveau === 'present' || nouveau === 'RET') {
-    if (statut) Donnees.ecrireNote(s.id, el.id, '');
-    Donnees.ecrireNote(s.id, el.id, nouveau === 'RET' ? 'Retard' : 'Présent', ID_PRESENCE);
-  } else if (CODES_APPEL.includes(nouveau)) {
-    Donnees.ecrireNote(s.id, el.id, nouveau);
-    if (Donnees.note(s.id, el.id, ID_PRESENCE)) Donnees.ecrireNote(s.id, el.id, '', ID_PRESENCE);
-  } else {
-    if (statut) Donnees.ecrireNote(s.id, el.id, '');
-    if (Donnees.note(s.id, el.id, ID_PRESENCE)) Donnees.ecrireNote(s.id, el.id, '', ID_PRESENCE);
+// Allumer / éteindre un bouton (toucher un bouton allumé l'éteint). Les boutons se cumulent, sauf Présent et Absent.
+function basculerEtatAppel(e, k) {
+  if (e.has(k)) {
+    e.delete(k);
+    if (k === 'present') { e.delete('RET'); e.delete('TEN'); } // (retard et oubli de tenue supposent la présence)
+    return e;
   }
+  e.add(k);
+  if (k === 'ABS') { e.delete('present'); e.delete('RET'); e.delete('TEN'); }
+  if (['present', 'RET', 'TEN'].includes(k)) { e.add('present'); e.delete('ABS'); }
+  return e;
+}
+
+// Range l'état dans la leçon : Présence (Présent / Retard), statut = premier motif, motifs suivants dans « appel-plus ».
+function ecrireEtatAppel(s, el, e) {
+  const presence = e.has('RET') ? 'Retard' : e.has('present') ? 'Présent' : '';
+  const ordre = ['ABS', ...[...e].filter(k => !['present', 'RET', ...CODES_APPEL].includes(k)), 'TEN', 'MAL', 'BLE', 'AUT'];
+  const codes = ordre.filter(k => e.has(k)), statut = codes[0] || '', plus = codes.slice(1).join(' ');
+  if ((Donnees.note(s.id, el.id, ID_PRESENCE) || '') !== presence) Donnees.ecrireNote(s.id, el.id, presence, ID_PRESENCE);
+  if (statutEnt(s.id, el.id) !== statut) Donnees.ecrireNote(s.id, el.id, statut);
+  if ((Donnees.note(s.id, el.id, ID_APPEL_PLUS) || '') !== plus) Donnees.ecrireNote(s.id, el.id, plus, ID_APPEL_PLUS);
+}
+
+function marquerAppel(c, eleveId, k) {
+  const s = seanceAppel(c, dateAppel(), true), el = Donnees.get('eleves', eleveId);
+  if (!el) return;
+  ecrireEtatAppel(s, el, basculerEtatAppel(etatAppel(s, el), k));
   rendreVue();
 }
 
@@ -127,7 +157,7 @@ document.addEventListener('click', e => {
   if (quoi === 'tous') {
     lancer(() => {
       const s = seanceAppel(c, dateAppel(), true);
-      for (const el of elevesDe(c.id)) if (!etatAppel(s, el)) Donnees.ecrireNote(s.id, el.id, 'Présent', ID_PRESENCE);
+      for (const el of elevesDe(c.id)) if (!etatAppel(s, el).size) Donnees.ecrireNote(s.id, el.id, 'Présent', ID_PRESENCE);
       rendreVue();
       toast('Appel terminé ✔', 'ok');
     });

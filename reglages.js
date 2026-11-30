@@ -211,6 +211,8 @@ function appliquerReglages(forcer = false) {
   }
   // Oubli (lettre T) : « Oubli tenue » en EPS, « Oubli matériel » en SVT (même code TEN ; aussi dans les classeurs Excel).
   STATUTS_ENT.TEN = STATUTS_ENT_BASE.TEN = mot('oubliCourt');
+  const boutonTen = document.querySelector('#saisie [data-code="TEN"]'); // (barre de saisie des séances : écrit « Oubli tenue » dans index.html)
+  if (boutonTen) boutonTen.textContent = mot('oubliCourt');
 
   const c = reglage('competences');
   NIVEAUX_MAITRISE.forEach((niv, i) => { niv.nom = (c.niveaux[i] || '').trim() || REGLAGES_DEFAUT.competences.niveaux[i]; });

@@ -26,7 +26,12 @@ const OUTILS = [
   { id: 'essais', famille: 'mesures', icone: '📏', nom: 'Essais', info: 'Lancers, sauts : meilleure performance', classe: true },
   { id: 'vma', famille: 'mesures', icone: '💨', nom: 'VMA', info: 'VMA et temps de passage à viser', classe: true },
 ];
-const COULEURS_EQUIPES = ['Rouge', 'Bleu', 'Vert', 'Jaune', 'Orange', 'Violet', 'Blanc', 'Noir', 'Rose', 'Gris'];
+// Couleurs de chasubles (n° = classe CSS equipe-cN et eq-tb-N). Ne jamais réordonner : ajouter à la fin.
+// Toutes se choisissent en touchant le titre d'une équipe ; les équipes refaites reprennent les couleurs choisies.
+const COULEURS_EQUIPES = ['Rouge', 'Bleu', 'Vert', 'Jaune', 'Orange', 'Violet', 'Blanc', 'Noir', 'Rose', 'Gris',
+  'Bleu cyan', 'Bleu clair', 'Bleu marine', 'Vert foncé', 'Vert clair', 'Jaune fluo', 'Orange fluo', 'Rose fluo', 'Bordeaux', 'Turquoise', 'Marron'];
+// Ordre de la palette de choix (par familles de teintes).
+const PALETTE_CHASUBLES = [0, 18, 16, 4, 3, 15, 14, 2, 13, 19, 10, 11, 1, 12, 5, 8, 17, 20, 9, 6, 7];
 const PRESETS_INTERVALLES = [['Tabata', 20, 10, 8], ['30 / 30', 30, 30, 10], ['40 / 20', 40, 20, 6], ['Circuit 45 / 15', 45, 15, 8]];
 
 const etatOutilsDefaut = () => ({
@@ -230,7 +235,7 @@ function absentsDuJour(c) {
   if (!a || a.date !== auj) {
     const seances = seancesDe(c.id).filter(s => s.date === auj);
     const ids = elevesDe(c.id).filter(el => dispenseLe(el, auj) || (avecEcole() && absentDemiJournee(c, el))
-      || seances.some(s => ['ABS', 'DISP', 'BLE', 'MAL'].includes(Donnees.note(s.id, el.id)))).map(el => el.id);
+      || seances.some(s => codesLecon(s.id, el.id).some(k => ['ABS', 'DISP', 'BLE', 'MAL'].includes(k)))).map(el => el.id);
     a = etatOutils.absents[c.id] = { date: auj, ids };
   }
   return a.ids;
@@ -617,7 +622,10 @@ function faireEquipes(c) {
     listes = [...repartir(F, nbF, cfg, val), ...repartir(G, nb - nbF, cfg, val)];
     if (F.length && G.length && nb < 2) toast('Une seule équipe : impossible de séparer filles et garçons.', 'erreur');
   } else listes = repartir(els, nb, cfg, val);
-  const equipes = listes.filter(l => l.length).map((membres, k) => ({ couleur: k % COULEURS_EQUIPES.length, membres }));
+  // Couleurs : celles choisies pour les équipes précédentes d'abord (mes chasubles), puis les couleurs de base.
+  const deja = [...new Set((cfg.liste.length ? cfg.liste : cfg.precedente || []).map(eq => eq.couleur))];
+  const couleurs = [...deja, ...[...Array(COULEURS_EQUIPES.length).keys()].filter(n => !deja.includes(n))];
+  const equipes = listes.filter(l => l.length).map((membres, k) => ({ couleur: couleurs[k % couleurs.length], membres }));
   // Élèves à séparer : échanges avec un élève (de préférence du même sexe) d'une autre équipe.
   const sexe = id => Donnees.get('eleves', id)?.sexe || '';
   const conflits = () => cfg.separer.filter(([a, b]) => equipes.some(eq => eq.membres.includes(a) && eq.membres.includes(b)));
@@ -633,7 +641,7 @@ function faireEquipes(c) {
   }
   if (cfg.liste.length) cfg.precedente = cfg.liste; // pour pouvoir revenir en arrière
   cfg.liste = equipes;
-  cfg.selection = null;
+  cfg.selection = null; cfg.palette = null;
   if (conflits().length) toast('Impossible de séparer tous les élèves demandés.', 'erreur');
 }
 
@@ -671,18 +679,37 @@ function htmlEquipes(c) {
       ${cfg.liste.length ? '<button class="danger" data-o="equipes-effacer">🗑 Effacer les équipes</button>' : ''}
     </div>
     ${cfg.liste.length ? `
-      <p class="aide">Touche un élève puis un élève d’une autre équipe pour les échanger.</p>
+      <p class="aide">Touche un élève puis un élève d’une autre équipe pour les échanger. Touche le nom d’une équipe pour changer sa couleur de chasuble.</p>
+      ${htmlPaletteChasubles(cfg)}
       <div class="grille-equipes">${cfg.liste.map((eq, k) => {
     const membres = eq.membres.filter(id => Donnees.get('eleves', id));
     const f = membres.filter(id => Donnees.get('eleves', id).sexe === 'F').length, g = membres.filter(id => Donnees.get('eleves', id).sexe === 'G').length;
     const niv = montrerNiveau ? membres.map(niveau).filter(Boolean) : [], moy = niv.length ? niv.reduce((s, x) => s + x.val, 0) / niv.length : null;
     const unite = niv[0]?.texte.startsWith('deg.') ? 'deg. ' : '';
     return `<div class="carte-equipe equipe-c${eq.couleur}">
-          <h3>Équipe ${COULEURS_EQUIPES[eq.couleur]} <span class="aide">${membres.length} · ${f} F · ${g} G${moy !== null ? ` · niveau ${niveau.moyenne ? esc(niveau.moyenne(moy)) : unite + fmt(Math.round(moy * 10) / 10)}` : ''}</span></h3>
+          <h3><button class="titre-equipe" data-o="equipes-palette" data-arg="${k}" aria-expanded="${cfg.palette === k}" title="Changer la couleur de chasuble">
+            <span class="pastille-chasuble equipe-c${eq.couleur}"></span>Équipe ${esc(COULEURS_EQUIPES[eq.couleur])} <span class="fleche-equipe" aria-hidden="true">▾</span></button>
+            <span class="aide">${membres.length} · ${f} F · ${g} G${moy !== null ? ` · niveau ${niveau.moyenne ? esc(niveau.moyenne(moy)) : unite + fmt(Math.round(moy * 10) / 10)}` : ''}</span></h3>
           ${membres.map(id => `<button class="membre${cfg.selection === id ? ' choisi' : ''}" data-o="equipes-choisir" data-arg="${k}|${id}">
             <span>${esc(nomOutil(id))}</span>${montrerNiveau ? `<span class="niveau-membre">${esc(niveau(id)?.texte || '?')}</span>` : ''}</button>`).join('')}
         </div>`;
   }).join('')}</div>` : ''}`;
+}
+
+// Choix de la couleur de chasuble de l'équipe dont on a touché le nom (cfg.palette = son rang).
+// Une couleur déjà prise par une autre équipe a un contour pointillé : la choisir fait échanger les deux couleurs.
+function htmlPaletteChasubles(cfg) {
+  const k = cfg.palette, eq = Number.isInteger(k) ? cfg.liste[k] : null;
+  if (!eq) return '';
+  return `<div class="palette-chasubles equipe-c${eq.couleur}">
+      <div class="titre-palette"><b>Couleur de chasuble — Équipe ${esc(COULEURS_EQUIPES[eq.couleur])}</b>
+        <span class="espace"></span><button data-o="equipes-palette" data-arg="${k}">Fermer</button></div>
+      <div class="choix-chasubles" role="group" aria-label="Couleur de chasuble">${PALETTE_CHASUBLES.map(n => {
+    const prise = cfg.liste.find((autre, j) => j !== k && autre.couleur === n);
+    return `<button class="chasuble${eq.couleur === n ? ' choisie' : ''}" data-o="equipes-couleur" data-arg="${k}|${n}" aria-pressed="${eq.couleur === n}"
+          title="${esc(COULEURS_EQUIPES[n])}${prise ? ' — déjà prise : les deux équipes échangent leurs couleurs' : ''}"><span class="pastille-chasuble equipe-c${n}${prise ? ' prise' : ''}"></span>${esc(COULEURS_EQUIPES[n])}</button>`;
+  }).join('')}</div>
+    </div>`;
 }
 
 /* ---------- 🎲 Tirage au sort ---------- */
@@ -818,9 +845,67 @@ function nomParticipant(n) {
   return el ? nomCourtEleve(el) : n;
 }
 
+/* Chasubles du tournoi : une couleur par participant (t.chasubles = { nom: n° de COULEURS_EQUIPES }).
+   « Équipe Rouge » a d'office la chasuble rouge ; lui choisir une autre couleur la renomme (« Équipe Bleu cyan »),
+   et l'équipe du générateur de même couleur change aussi (les deux outils restent d'accord). */
+const nomsTournoi = t => (t.matchs.length || t.montante ? t.participants : t.texte.split('\n').map(s => s.trim()).filter(Boolean));
+const couleurDuNom = nom => { const m = /^[ÉE]quipe (.+)$/i.exec(nom); const k = m ? COULEURS_EQUIPES.findIndex(x => sansAccent(x) === sansAccent(m[1].trim())) : -1; return k < 0 ? null : k; };
+function couleurParticipant(nom) {
+  const t = etatOutils.tournoi, k = couleurDuNom(nom);
+  return k !== null ? k : Number.isInteger(t.chasubles?.[nom]) ? t.chasubles[nom] : null;
+}
+const pastilleParticipant = nom => { const k = couleurParticipant(nom); return k === null ? '' : `<span class="pastille-chasuble equipe-c${k}" title="Chasuble ${esc(COULEURS_EQUIPES[k])}"></span>`; };
+
+function htmlChasublesTournoi(t) {
+  const noms = nomsTournoi(t);
+  if (!noms.length) return '';
+  const i = Number.isInteger(t.palette) && t.palette < noms.length ? t.palette : null, nom = i === null ? null : noms[i];
+  const actuelle = nom === null ? null : couleurParticipant(nom);
+  return `<div class="chasubles-tournoi"><span class="aide">Chasubles (touche pour changer) :</span>
+      ${noms.map((n, k) => { const c = couleurParticipant(n); return `<button class="chip-chasuble${k === i ? ' choisi' : ''}" data-o="tournoi-palette" data-arg="${k}" aria-expanded="${k === i}">
+        <span class="pastille-chasuble${c === null ? ' sans' : ' equipe-c' + c}"></span>${esc(nomParticipant(n))}</button>`; }).join('')}</div>
+    ${nom === null ? '' : `<div class="palette-chasubles${actuelle === null ? '' : ' equipe-c' + actuelle}">
+      <div class="titre-palette"><b>Couleur de chasuble — ${esc(nomParticipant(nom))}</b>
+        <span class="espace"></span><button data-o="tournoi-palette" data-arg="${i}">Fermer</button></div>
+      <div class="choix-chasubles" role="group" aria-label="Couleur de chasuble">${PALETTE_CHASUBLES.map(n => {
+    const prise = noms.some((x, k) => k !== i && couleurParticipant(x) === n);
+    return `<button class="chasuble${actuelle === n ? ' choisie' : ''}" data-o="tournoi-couleur" data-arg="${i}|${n}" aria-pressed="${actuelle === n}"
+          title="${esc(COULEURS_EQUIPES[n])}${prise ? ' — déjà prise : les deux échangent leurs couleurs' : ''}"><span class="pastille-chasuble equipe-c${n}${prise ? ' prise' : ''}"></span>${esc(COULEURS_EQUIPES[n])}</button>`;
+  }).join('')}
+        ${couleurDuNom(nom) === null && actuelle !== null ? `<button class="chasuble" data-o="tournoi-couleur" data-arg="${i}|-1"><span class="pastille-chasuble sans"></span>Sans chasuble</button>` : ''}</div>
+    </div>`}`;
+}
+
+// Donne la chasuble n au participant n° i (−1 : aucune) ; celui qui l'avait prend l'ancienne couleur (ou une libre).
+function changerChasubleTournoi(c, i, n) {
+  const t = etatOutils.tournoi, noms = nomsTournoi(t), nom = noms[i];
+  if (nom === undefined) return;
+  t.chasubles ??= {};
+  const ancienne = couleurParticipant(nom), voulue = n < 0 ? null : n;
+  const nouvelles = new Map([[nom, voulue]]); // nom → nouvelle couleur
+  const autre = voulue === null ? null : noms.find((x, k) => k !== i && couleurParticipant(x) === voulue);
+  if (autre !== undefined && autre !== null) {
+    const libre = PALETTE_CHASUBLES.find(k => !noms.some(x => couleurParticipant(x) === k));
+    nouvelles.set(autre, ancienne !== null ? ancienne : couleurDuNom(autre) !== null ? libre ?? null : null);
+  }
+  const renommer = new Map(), couleursGenerateur = new Map();
+  for (const [x, col] of nouvelles) {
+    const avant = couleurParticipant(x);
+    if (couleurDuNom(x) !== null && col !== null) { renommer.set(x, 'Équipe ' + COULEURS_EQUIPES[col]); couleursGenerateur.set(avant, col); delete t.chasubles[x]; }
+    else if (col === null) delete t.chasubles[x];
+    else t.chasubles[x] = col;
+  }
+  if (renommer.size) {
+    t.texte = t.texte.split('\n').map(l => renommer.get(l.trim()) ?? l).join('\n');
+    t.participants = t.participants.map(x => renommer.get(x) ?? x);
+    const liste = c && etatOutils.equipes[c.id]?.liste;
+    if (liste) for (const eq of liste) if (couleursGenerateur.has(eq.couleur)) eq.couleur = couleursGenerateur.get(eq.couleur);
+  }
+}
+
 function htmlClassementPoule() {
   return `<table class="tableau-outil"><thead><tr><th>#</th><th>Participant</th><th>J</th><th>V</th><th>N</th><th>D</th><th>+/−</th><th>Pts</th></tr></thead>
-    <tbody>${classementPoule().map((x, i) => `<tr><td>${i + 1}</td><td>${esc(nomParticipant(x.nom))}</td><td>${x.j}</td><td>${x.v}</td><td>${x.n}</td><td>${x.d}</td>
+    <tbody>${classementPoule().map((x, i) => `<tr><td>${i + 1}</td><td>${pastilleParticipant(x.nom)}${esc(nomParticipant(x.nom))}</td><td>${x.j}</td><td>${x.v}</td><td>${x.n}</td><td>${x.d}</td>
       <td>${x.pour - x.contre > 0 ? '+' : ''}${x.pour - x.contre}</td><td><b>${x.pts}</b></td></tr>`).join('')}</tbody></table>
     <p class="aide">Victoire 3 points, nul 2, défaite 1.</p>`;
 }
@@ -842,12 +927,14 @@ function htmlTournoi(c) {
         ${eq?.length ? '<button data-o="tournoi-equipes">👥 Prendre les équipes du générateur</button>' : ''}
         ${c && elevesDe(c.id).length ? '<button data-o="tournoi-eleves">👤 Prendre les élèves présents</button>' : ''}
         <button class="primaire gros" data-o="tournoi-lancer">🏆 Lancer le tournoi</button>
-      </div>`;
+      </div>
+      ${htmlChasublesTournoi(t)}`;
   }
   if (t.montante) {
-    const m = t.montante, nom = k => esc(nomParticipant(t.participants[k]));
+    const m = t.montante, nom = k => pastilleParticipant(t.participants[k]) + esc(nomParticipant(t.participants[k]));
     const classement = t.participants.map((n, k) => ({ k, v: m.victoires[k] || 0 })).sort((a, b) => b.v - a.v);
     return `
+      ${htmlChasublesTournoi(t)}
       <div class="boutons-outil"><b>Tour ${m.tour}</b><span class="aide">Touche le gagnant sur chaque terrain, puis « Tour suivant ».</span></div>
       <div class="terrains">${m.terrains.map((p, k) => `
         <div class="terrain"><span class="num-terrain">Terrain ${k + 1}${k === 0 ? ' ⬆' : k === m.terrains.length - 1 ? ' ⬇' : ''}</span>
@@ -863,16 +950,17 @@ function htmlTournoi(c) {
   }
   const rotations = [...new Set(t.matchs.map(x => x.rotation))];
   return `
+    ${htmlChasublesTournoi(t)}
     <div class="carte classement-tournoi" data-o-classement>${htmlClassementPoule()}</div>
     ${rotations.map(r => `
       <h3>Rotation ${r + 1}</h3>
       <div class="matchs">${t.matchs.map((x, i) => (x.rotation !== r ? '' : `
         <div class="match"><span class="num-terrain">T${x.terrain}</span>
-          <span class="equipe-match">${esc(nomParticipant(t.participants[x.a]))}</span>
+          <span class="equipe-match">${pastilleParticipant(t.participants[x.a])}${esc(nomParticipant(t.participants[x.a]))}</span>
           <input class="score-match" inputmode="numeric" data-o-score="${i}|sa" value="${esc(x.sa)}" aria-label="Score de ${esc(nomParticipant(t.participants[x.a]))}">
           <span>–</span>
           <input class="score-match" inputmode="numeric" data-o-score="${i}|sb" value="${esc(x.sb)}" aria-label="Score de ${esc(nomParticipant(t.participants[x.b]))}">
-          <span class="equipe-match">${esc(nomParticipant(t.participants[x.b]))}</span></div>`)).join('')}</div>`).join('')}
+          <span class="equipe-match">${esc(nomParticipant(t.participants[x.b]))}${pastilleParticipant(t.participants[x.b])}</span></div>`)).join('')}</div>`).join('')}
     <div class="boutons-outil"><button class="danger" data-o="tournoi-fin">Terminer le tournoi</button></div>`;
 }
 
@@ -1144,19 +1232,30 @@ function actionOutil(action, arg, c, bouton) {
     case 'equipes-precedentes': {
       const cfg = cfgEquipes(c);
       [cfg.liste, cfg.precedente] = [cfg.precedente || [], cfg.liste];
-      cfg.selection = null;
+      cfg.selection = null; cfg.palette = null;
       return rendreOutil();
     }
     case 'equipes-effacer': {
       const cfg = cfgEquipes(c);
       cfg.precedente = cfg.liste; // (« ↶ Équipes précédentes » les retrouve)
       cfg.liste = [];
-      cfg.selection = null;
+      cfg.selection = null; cfg.palette = null;
       toast('Équipes effacées — « ↶ Équipes précédentes » pour les retrouver.');
       return rendreOutil();
     }
     case 'reinitialiser': return lancer(() => reinitialiserOutil(c));
     case 'vers-lecon': return lancer(() => envoyerVersLecon(c, ui.outil));
+    case 'equipes-palette': { const cfg = cfgEquipes(c); cfg.palette = cfg.palette === +arg ? null : +arg; return rendreOutil(); }
+    case 'equipes-couleur': {
+      // Nouvelle couleur de chasuble ; si une autre équipe l'avait, elle prend l'ancienne couleur (pas deux équipes pareilles).
+      const cfg = cfgEquipes(c), [k, n] = arg.split('|').map(Number), eq = cfg.liste[k];
+      if (!eq) return;
+      const autre = cfg.liste.find((x, j) => j !== k && x.couleur === n);
+      if (autre) autre.couleur = eq.couleur;
+      eq.couleur = n;
+      cfg.palette = null;
+      return rendreOutil();
+    }
     case 'equipes-choisir': {
       const cfg = cfgEquipes(c), [k, id] = arg.split('|');
       if (!cfg.selection || cfg.selection === id) { cfg.selection = cfg.selection === id ? null : id; return rendreOutil(); }
@@ -1234,7 +1333,9 @@ function actionOutil(action, arg, c, bouton) {
 
     case 'tournoi-equipes': e.tournoi.texte = etatOutils.equipes[c.id].liste.map(eq => 'Équipe ' + COULEURS_EQUIPES[eq.couleur]).join('\n'); return rendreOutil();
     case 'tournoi-eleves': e.tournoi.texte = presentsOutil(c).map(nomEleveOutil).join('\n'); return rendreOutil();
-    case 'tournoi-lancer': lancerTournoi(); return rendreOutil();
+    case 'tournoi-lancer': e.tournoi.palette = null; lancerTournoi(); return rendreOutil();
+    case 'tournoi-palette': e.tournoi.palette = e.tournoi.palette === +arg ? null : +arg; return rendreOutil();
+    case 'tournoi-couleur': { const [i, n] = arg.split('|').map(Number); changerChasubleTournoi(c, i, n); e.tournoi.palette = null; return rendreOutil(); }
     case 'tournoi-fin':
       return lancer(async () => {
         if (!(await confirmer('Terminer le tournoi ? Les résultats seront effacés.', 'Terminer'))) return;

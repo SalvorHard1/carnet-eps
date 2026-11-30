@@ -58,6 +58,7 @@ function activiteDansPhrase(nom) {
   // (École : la matière arrive déjà en phrase, « en français », « dans « Questionner le monde » » : voir analyserAppr.)
   if (profil().ecole && /^(en|dans) /.test(n)) return ' ' + n.replace(/« /g, '« ').replace(/ »/g, ' »');
   if (!n || estActiviteAutre(n) || n.length > 45 || /[,;:()]/.test(n)) return '';
+  if (profil().activiteDansPhrase === false) return ''; // (Anglais : l'axe culturel ne se cite pas, « en pays et paysages »)
   const art = /^(le|la|les)\s+(.+)$/i.exec(n) || /^(l[’'])\s*(.+)$/i.exec(n);
   if (art) return ` sur ${art[1].toLocaleLowerCase('fr')}${/[’']$/.test(art[1]) ? '' : ' '}${art[2]}`;
   if (/^(à|au|aux|de|du|des|un|une)\s/i.test(n)) return '';
@@ -705,6 +706,12 @@ function analyserAppr(el, periode, eleves, sansAvant = false) {
   } else {
     const apsas = [...new Set([...evals.map(e => (e.apsa || '').trim()), ...seances.map(s => (s.apsa || '').trim())].filter(a => a && !estActiviteAutre(a)))];
     if (apsas.length === 1) details.apsaSeule = apsas[0];
+  }
+  // Anglais (profil().bilanActivites) : activité langagière nettement plus faible (bilanlangues.js), dite dans une phrase
+  // de niveau 1 ou 2 : « Les acquis, notamment à l’oral, sont encore fragiles. » Jamais de comparaison avec la classe.
+  if (typeof activiteFaibleEleve === 'function') {
+    const c = Donnees.get('classes', el.classeId), f = c && activiteFaibleEleve(c, el.id, periode);
+    if (f) details.activiteFaible = f.activite.enPhrase;
   }
 
   // Compétences : moyenne des derniers degrés relevés (évaluations et leçons).
@@ -1622,6 +1629,7 @@ function redigerAppr(el, periode, a, niveauxPerso, r, graine = 0) {
   const minuscule = s => s[0].toLocaleLowerCase('fr') + s.slice(1);
   const apsaTexte = k => {
     const d = a.details, x = n => activiteDansPhrase(n);
+    if (k <= 2 && d.activiteFaible) return ', notamment ' + d.activiteFaible; // (anglais : « à l’oral », « à l’écrit »…)
     if (d.apsaSeule) return x(d.apsaSeule);
     if (k >= 3 && d.apsaForte && x(d.apsaForte)) return ', notamment' + x(d.apsaForte);
     if (k <= 2 && d.apsaFaible && x(d.apsaFaible)) return ', notamment' + x(d.apsaFaible);
@@ -1676,7 +1684,9 @@ function redigerAppr(el, periode, a, niveauxPerso, r, graine = 0) {
   })();
   // (essai : autres tirages quand la relecture trouve une répétition ; l'essai 0 donne le tirage habituel.)
   let essai = 0;
-  const g = cle => `${el.id}|${periode}|${graine}|${essai ? essai + '|' : ''}${cle}`;
+  // (SVT, PC : sel propre à la discipline, profil().appreciations.sel — même élève, autres tournures chez le collègue.)
+  const sel = pa.sel ? pa.sel + '|' : '';
+  const g = cle => `${sel}${el.id}|${periode}|${graine}|${essai ? essai + '|' : ''}${cle}`;
   // École (textesDifferents) : les élèves de la classe se partagent les tournures. La tournure dépend de la phrase
   // (même départ pour toute la classe) décalée selon la place de l'élève dans la liste : deux voisins n'ont jamais la
   // même, et chaque tournure revient le moins souvent possible. Ailleurs : le tirage habituel, propre à l'élève.
@@ -1798,7 +1808,9 @@ function redigerAppr(el, periode, a, niveauxPerso, r, graine = 0) {
         // (École : ses bilans, les mêmes pour une période et pour l'année, voir discipline.js.)
         const propres = profil().appreciations?.bilans;
         const plus = profil().appreciations?.bilansEnPlus?.[cote]?.[k]; // (SVT, PC : bilans ajoutés)
-        const banque = classe ? BILANS_CLASSE_APPR[classe][cote] : selonTon(concatAppr(propres ? propres[k] : BILANS_APPR[cote][k], plus), ton);
+        // (PC, bilansSeuls : ses bilans seulement, pour ne pas reprendre ceux du collègue de SVT.)
+        const banque = classe ? BILANS_CLASSE_APPR[classe][cote]
+          : selonTon(pa.bilansSeuls && plus ? plus : concatAppr(propres ? propres[k] : BILANS_APPR[cote][k], plus), ton);
         if (classe === 'retrait') retraitDit = true;
         ajouter({ cle: 'bilan', pol: classe === 'retrait' ? -1 : k >= 3 ? 1 : -1, texte: remplir(choisir(banque, g('bilan'), 0, options), classe === 'retrait' ? 2 : k) });
       }
@@ -1834,6 +1846,7 @@ function redigerAppr(el, periode, a, niveauxPerso, r, graine = 0) {
     // École : liens avec la période précédente, après le portrait (voir liens).
     for (const l of liens) if (!exclues.includes(l.cle)) ajouter({ cle: l.cle, importance: l.importance, pol: l.pol, texte: remplir(choisir(l.phrases, g(l.cle)), l.pol > 0 ? 3 : 2) });
     for (const k of actives) {
+      let activiteCetteRubrique = false; // (anglais : cette phrase nomme l’activité faible)
       if (k === 'objectif' || exclues.includes(k)) continue;
       const n = niv[k];
       if (!n) continue;
@@ -1843,6 +1856,12 @@ function redigerAppr(el, periode, a, niveauxPerso, r, graine = 0) {
       if (retrait) retraitDit = true;
       // (Avec un portrait : les apprentissages sans citer de matière.)
       if (humain && k === 'competences') liste = liste.map(x => x.replace(/\{apsa\}/g, ''));
+      // (Anglais : activité langagière nettement plus faible → une seule phrase la nomme, « notamment à l’oral », dans la
+      // première rubrique fragile (compétences, sinon résultats) qui a une tournure pour la dire.)
+      if (a.details.activiteFaible && n <= 2 && ['competences', 'moteur'].includes(k) && !morceaux.some(m => m.activite)) {
+        const avec = liste.filter(x => x.includes('{apsa}'));
+        if (avec.length) { liste = avec; activiteCetteRubrique = true; }
+      }
       // Importance (pour le manque de place) : niveau par défaut < « stable » < satisfaisant < fragile < extrêmes (1 et 4).
       // Point de vigilance (difficulté signalée par ce que l'enseignant a rempli) : gardé en priorité.
       let importance = vigilance.has(k) ? 5 : a.defaut[k] && !(k in (niveauxPerso || {})) ? 0 : k === 'progression' && n === 2 ? 1 : n === 3 && !retrait ? 2 : n === 2 || n === 3 ? 3 : 4;
@@ -1854,7 +1873,7 @@ function redigerAppr(el, periode, a, niveauxPerso, r, graine = 0) {
       if (humain && (k === 'attitude' || (k === 'comportement' && a.defaut[k] && !(k in niveauxPerso))) && !vigilance.has(k)) continue;
       // pol : sens de la phrase (+1 point fort, −1 difficulté, 0 neutre), pour les liaisons (voir lier).
       const pol = k === 'progression' && n === 2 ? (banque === STABLE_BON_APPR ? 1 : 0) : n >= 3 && !retrait ? 1 : -1;
-      ajouter({ cle: k, importance, pol, texte: remplir(choisir(liste, g(k), 0, suiteApres(k)), retrait ? 2 : n) });
+      ajouter({ cle: k, importance, pol, texte: remplir(choisir(liste, g(k), 0, suiteApres(k)), retrait ? 2 : n), ...(activiteCetteRubrique ? { activite: true } : {}) });
     }
     // École : les points d'attention du portrait (« Néanmoins, il commet encore des erreurs d’étourderie. »).
     if (humain) choix.attention.forEach((x, i) => {
@@ -1875,12 +1894,14 @@ function redigerAppr(el, periode, a, niveauxPerso, r, graine = 0) {
       const lmBut = Math.min(...butsOk.map(x => x.length));
       const but = o.texte || (court === 1 ? tirer(butsOk.filter(x => x.length <= lmBut + 15), g('but')) : court ? butsOk.reduce((x, y) => (y.length < x.length ? y : x)) : tirer(butsOk, g('but')));
       // (Plusieurs tournures, dont certaines adressées à l'élève : « Je te conseille… », « Afin de progresser, consolide… ».)
+      // (SVT, PC : modèles propres à la discipline, discipline.js › modelesObjectif ; deux collègues d'une classe ne finissent pas pareil.)
+      const mo = pa.modelesObjectif;
       const modeles = tele ? (o.cle === 'haut' ? ['Objectif : {but}.', 'Pour la suite : {but}.'] : ['Objectif : {but}.', 'À travailler : {but}.', 'Pour la suite : {but}.', 'Axe de progrès : {but}.'])
-        : o.cle === 'haut' ? (ton === 'bienveillant' ? ['Bravo ! Il faut maintenant {but}.', 'Bravo, il faut {but} !', 'Bravo ! {Suite}, {imp}.', 'Bravo ! Je te conseille maintenant {deTu}.']
+        : mo?.[o.cle === 'haut' ? (ton === 'bienveillant' ? 'hautB' : 'haut') : ton] || (o.cle === 'haut' ? (ton === 'bienveillant' ? ['Bravo ! Il faut maintenant {but}.', 'Bravo, il faut {but} !', 'Bravo ! {Suite}, {imp}.', 'Bravo ! Je te conseille maintenant {deTu}.']
           : ['Il faut maintenant {but}.', '{Suite}, il faudra {but}.', 'Je te conseille, pour la suite, {deTu}.'])
           : ton === 'exigeant' ? ['{S} doit maintenant {but}.', 'Il faut impérativement {but}.', '{Suite}, il faudra impérativement {but}.', 'Je te demande, pour la suite, {deTu}.']
             : ton === 'bienveillant' ? ['{Suite}, il faudra {but}. Courage !', 'Je te conseille, pour la suite, {deTu}. Courage !', 'Afin de progresser, {imp}. Courage !', 'Pour progresser, il faudra {but}. Courage !']
-              : ['{Suite}, il faudra {but}.', 'Je te conseille, pour la suite, {deTu}.', 'Afin de progresser, {imp}.', 'Il faut maintenant {but}.'];
+              : ['{Suite}, il faudra {but}.', 'Je te conseille, pour la suite, {deTu}.', 'Afin de progresser, {imp}.', 'Il faut maintenant {but}.']);
       const suite = tirer(moinsDeRepetitions(suiteAppr(periode, per)), g('suite'));
       // (École : le texte parle de l'élève du début à la fin, sans « Je te conseille » ni impératif : voir sansTutoiement, discipline.js.)
       let modelesDits = profil().appreciations?.sansTutoiement ? modeles.filter(m => !/\{deTu\}|\{imp\}/.test(m)) : modeles;

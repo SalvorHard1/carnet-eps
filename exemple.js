@@ -177,6 +177,62 @@ const EXEMPLES = {
       [1, 'Mouvement et interactions', 'Bonnes idées mais calculs sans unités : vérifier la cohérence des résultats.'],
     ],
   },
+
+  // Anglais : 5e (programme 2025) ; une 2nde en plus (EXEMPLES_EN_PLUS). Compétences : ang5e.C.1 = 1er élément du bloc Compréhension.
+  anglais: {
+    nom: '5e Exemple', niveau: '5e', referentiel: 'ang5e',
+    creneaux: [{ jour: 1, debut: '09:00', fin: '10:00', lieu: 'Salle B12' }, { jour: 3, debut: '10:00', fin: '11:00', lieu: 'Salle B12' },
+      { jour: 4, debut: '15:00', fin: '16:00', lieu: 'Salle B12' }],
+    eleves: [
+      ['ANDRE', 'Lilou', 'F', 15], ['BARBIER', 'Gabriel', 'G', 12], ['BOYER', 'Margaux', 'F', 14],
+      ['CARPENTIER', 'Évan', 'G', 10, { bavard: true }], ['COLLET', 'Lya', 'F', 17], ['DENIS', 'Marius', 'G', 13],
+      ['DUVAL', 'Capucine', 'F', 12, { pai: true, paiInfo: 'Asthme : ventoline dans son sac, à prendre avant l’effort.' }],
+      ['FLEURY', 'Sohan', 'G', 16], ['GAILLARD', 'Mia', 'F', 10],
+      ['HUBERT', 'Isaac', 'G', 12, { bep: true, bepInfo: 'Dyslexie (PAP) : documents agrandis, consignes lues à voix haute, pas de dictée notée sur l’orthographe.' }],
+      ['JOLY', 'Céleste', 'F', 18], ['LECLERC', 'Owen', 'G', 9, { nonRendu: true }], ['MAILLARD', 'Victoire', 'F', 14],
+      ['MARTY', 'Axel', 'G', 15], ['MASSON', 'Léana', 'F', 11], ['PERROT', 'Robin', 'G', 13], ['RENARD', 'Iris', 'F', 16],
+      ['RIVIÈRE', 'Naël', 'G', 12], ['SANCHEZ', 'Alba', 'F', 9, { passive: true }], ['TESSIER', 'Elio', 'G', 14],
+      ['VASSEUR', 'Anaïs', 'F', 13], ['WEBER', 'Côme', 'G', 11],
+    ],
+    statutsSante: ['MAL'],
+    sequences: [
+      { apsa: 'Portrait, autoportrait', ca: '', eval: 'Expression orale — present your hero',
+        competences: ['ang5e.E.1', 'ang5e.E.4'],
+        seances: ['Describe a famous portrait', 'Physical description and personality', 'My hero: preparing the oral', 'Oral — present your hero'],
+        objectifs: 'Décrire une personne (apparence, caractère) et dire pourquoi on l’admire.',
+        evaluation: 'Présentation orale d’une minute, notes réduites à des mots clés.',
+        parties: [['Réalisation de la tâche', 6], ['Correction de la langue', 6], ['Prononciation', 4], ['Aisance', 4]] },
+      { apsa: 'Le quotidien : lieux, rythmes, saisons', ca: '', eval: 'Compréhension de l’oral — a day in London',
+        competences: ['ang5e.C.3', 'ang5e.C.4'],
+        seances: ['Daily routine and time', 'Seasons and weather', 'Listening: a day in London', 'Compréhension de l’oral'],
+        objectifs: 'Comprendre et raconter une journée type ; parler du temps et des saisons.',
+        evaluation: 'Compréhension d’un document audio : repérer, comprendre, interpréter.' },
+      { apsa: 'Le Royaume-Uni', ca: '', eval: 'Expression écrite — a postcard from the UK', rendu: true,
+        competences: ['ang5e.E.3', 'ang5e.I.5'],
+        seances: ['The four nations of the UK', 'Famous places in London', 'Writing a postcard', 'Expression écrite'],
+        objectifs: 'Situer les nations du Royaume-Uni et quelques lieux emblématiques ; raconter un voyage au prétérit.',
+        evaluation: 'Carte postale (60 à 80 mots) : lieux visités, activités, impressions.' },
+    ],
+    suivante: { apsa: 'Des langues, des lieux, des histoires', ca: '', objectifs: 'Découvrir la diversité de l’anglais dans le monde ; raconter une légende.',
+      evaluation: 'Tâche finale : raconter une légende à la classe.' },
+    obs: {
+      bon: ['Prend la parole spontanément en anglais.', 'Très bonne prononciation, intonation soignée.', 'Vocabulaire de la séquence bien réutilisé.',
+        'Aide volontiers son voisin à comprendre la consigne.', 'Lecture expressive du dialogue.'],
+      moyen: ['Leçon pas assez apprise : vocabulaire à revoir.', 'Répond en français, à encourager en anglais.', 'Oublie le -s à la 3e personne du présent.'],
+      bavard: ['Bavarde pendant l’écoute du document, gêne la classe.', 'Parle en français pendant le travail de groupe.', 'Remarque faite : se retourne sans cesse.'],
+      passive: ['Ne prend pas la parole, même sollicitée.', 'Cahier à peine tenu, peu investie.'],
+    },
+    bilan: {
+      bavard: 'Bavarde beaucoup, surtout pendant les écoutes. Capable de bien mieux quand il est concentré.',
+      passive: 'Ne prend presque jamais la parole et a besoin d’être relancée sans cesse.',
+      fort: 'Élève moteur à l’oral, ose prendre la parole et entraîne les autres.',
+      nonRendu: 'Plusieurs devoirs non rendus : à signaler à la famille.',
+    },
+    suivis: [
+      [10, 'Portrait, autoportrait', 'Oral très aisé, déjà au-delà du niveau attendu. Peut jouer le rôle de modèle dans les dialogues.'],
+      [1, 'Le quotidien : lieux, rythmes, saisons', 'Comprend l’essentiel mais n’ose pas parler : lui proposer des prises de parole courtes et préparées.'],
+    ],
+  },
 };
 const jeuExemple = () => EXEMPLES[disciplineActive()] || EXEMPLES.eps;
 // Discipline qui a sa classe exemple (une discipline nouvelle n'en a pas encore : pas de classe d'EPS à sa place).
@@ -263,6 +319,43 @@ const EXEMPLES_EN_PLUS = {
     suivis: [
       [10, 'Organisation et transformations de la matière', 'Explique très clairement les transformations avec les modèles moléculaires. Peut aider un binôme en difficulté.'],
       [1, 'L’énergie, ses transferts et ses conversions', 'Circuits bien réalisés mais compte rendu trop court : développer l’interprétation.'],
+    ],
+  }],
+  anglais: [{
+    ...EXEMPLES.anglais, prefixe: 'exemple-2nde-', nom: '2nde Exemple', niveau: '2nde', referentiel: 'ang2nde',
+    creneaux: [{ jour: 2, debut: '08:00', fin: '09:00', lieu: 'Salle D04' }, { jour: 5, debut: '11:00', fin: '12:00', lieu: 'Salle D04' }],
+    eleves: [
+      ['ARNOUX', 'Clémence', 'F', 15], ['BAILLY', 'Thomas', 'G', 12], ['BESSON', 'Héloïse', 'F', 14],
+      ['CHARPENTIER', 'Mathéo', 'G', 10, { bavard: true }], ['DELMAS', 'Jeanne', 'F', 17], ['ÉTIENNE', 'Victor', 'G', 13],
+      ['GERMAIN', 'Salomé', 'F', 12, { pai: true, paiInfo: 'Allergie aux fruits à coque : trousse d’urgence à l’infirmerie.' }],
+      ['HAMON', 'Baptiste', 'G', 16], ['LAURENT', 'Elsa', 'F', 10],
+      ['LEBLANC', 'Maxence', 'G', 12, { bep: true, bepInfo: 'Trouble du langage oral (PAP) : temps de préparation allongé avant les prises de parole.' }],
+      ['MARECHAL', 'Apolline', 'F', 18], ['NOEL', 'Antoine', 'G', 9, { nonRendu: true }], ['OLIVIER', 'Juliette', 'F', 14],
+      ['PRÉVOST', 'Louis', 'G', 15], ['RAYMOND', 'Lucie', 'F', 11], ['SIMON', 'Arthur', 'G', 13], ['TANGUY', 'Margot', 'F', 16],
+      ['THOMAS', 'Hugo', 'G', 12], ['VALLÉE', 'Constance', 'F', 9, { passive: true }], ['ZIMMER', 'Eliott', 'G', 14],
+    ],
+    sequences: [
+      { apsa: 'Représentation de soi et rapport à autrui', ca: '', eval: 'Compréhension de l’écrit — social media and self-image',
+        competences: ['ang2nde.C.1', 'ang2nde.C.3', 'ang2nde.C.4'],
+        seances: ['Selfies and self-portraits', 'Reading: social media and self-image', 'Debate: filters, yes or no?', 'Compréhension de l’écrit'],
+        objectifs: 'Comprendre un article d’opinion ; exprimer et nuancer un point de vue sur l’image de soi.',
+        evaluation: 'Compréhension d’un article : repérer, comprendre, identifier le point de vue de l’auteur.' },
+      { apsa: 'Le passé dans le présent', ca: '', eval: 'Expression orale en continu — a monument that matters',
+        competences: ['ang2nde.E.3', 'ang2nde.E.4'],
+        seances: ['Statues and memory', 'Listening: should statues be removed?', 'Preparing a short speech', 'Expression orale en continu'],
+        objectifs: 'Présenter un monument et dire ce qu’il représente aujourd’hui ; argumenter.',
+        evaluation: 'Prise de parole de deux minutes après dix minutes de préparation.',
+        parties: [['Réalisation de la tâche', 6], ['Correction de la langue', 6], ['Prononciation', 4], ['Aisance', 4]] },
+      { apsa: 'Les pays du Commonwealth : héritages, unité, diversité', ca: '', eval: 'Expression écrite — a letter to the editor', rendu: true,
+        competences: ['ang2nde.E.5', 'ang2nde.I.6'],
+        seances: ['What is the Commonwealth?', 'Reading: an Indian writer on English', 'Mediation: explaining a document in French', 'Expression écrite'],
+        objectifs: 'Découvrir le Commonwealth et la diversité des anglais ; rendre compte d’un document.',
+        evaluation: 'Lettre au courrier des lecteurs (150 mots) : réagir à un article, argumenter.' },
+    ],
+    suivante: { apsa: 'Défis et transitions', ca: '', objectifs: 'Climat et jeunesse engagée : comprendre un reportage, débattre.', evaluation: 'Interaction orale en binômes.' },
+    suivis: [
+      [10, 'Représentation de soi et rapport à autrui', 'Compréhension fine des documents, repère l’implicite. Peut viser la section européenne.'],
+      [1, 'Le passé dans le présent', 'Idées pertinentes mais lit ses notes : s’entraîner à parler à partir de mots clés.'],
     ],
   }],
 };
@@ -634,6 +727,11 @@ function valeurExemple(jeu, ind, x, lecon, alea, au, bruit) {
         const r = alea();
         if (x.nonRendu) return lecon % 2 ? 'Non rendu' : 'En retard';
         return r < 0.06 ? 'En retard' : r < 0.09 && (x.passive || x.bavard) ? 'Non rendu' : 'Rendu';
+      }
+      // Leçon apprise (anglais) : selon le niveau de l'élève
+      if (ind.options.includes('Pas sue')) {
+        const r = niv + bruit(0.25) - (x.passive || x.nonRendu ? 0.3 : 0);
+        return r > 0.6 ? 'Sue' : r > 0.4 ? 'En partie' : 'Pas sue';
       }
       return au(ind.options);
     case 'texte': {

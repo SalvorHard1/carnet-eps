@@ -41,17 +41,22 @@ const SANTE = ['BLE', 'MAL'];
 function bilanLecons(el, periode) {
   const seances = seancesDe(el.classeId).filter(s => periode === 'annee' || periodeDe(s.date) === periode);
   const statuts = {}, enCours = {}, jours = [], parApsa = new Map();
-  let presences = 0;
+  let presences = 0, retards = 0;
   for (const s of seances) {
     const a = apsaDe(s);
     if (!parApsa.has(a)) parApsa.set(a, { total: 0, presences: 0, statuts: {} });
     const pa = parApsa.get(a);
     pa.total++;
-    const st = statutEnt(s.id, el.id);
-    if (st) {
-      statuts[st] = (statuts[st] || 0) + 1;
-      pa.statuts[st] = (pa.statuts[st] || 0) + 1;
-      if (SANTE.includes(st)) jours.push({ date: s.date, code: st, quoi: s.titre });
+    const presence = Donnees.note(s.id, el.id, 'presence');
+    if (presence === 'Retard') retards++;
+    const codes = codesLecon(s.id, el.id); // (motifs cumulés de l'appel : ex. oubli de tenue + malade)
+    if (codes.length) {
+      if ((presence === 'Présent' || presence === 'Retard') && !codes.includes('ABS')) { presences++; pa.presences++; } // (présent, mais sans tenue, malade…)
+      for (const st of codes) {
+        statuts[st] = (statuts[st] || 0) + 1;
+        pa.statuts[st] = (pa.statuts[st] || 0) + 1;
+        if (SANTE.includes(st)) jours.push({ date: s.date, code: st, quoi: s.titre });
+      }
       continue;
     }
     presences++; pa.presences++;
@@ -63,7 +68,7 @@ function bilanLecons(el, periode) {
     }
   }
   const sante = SANTE.reduce((n, c) => n + (statuts[c] || 0) + (enCours[c] || 0), 0);
-  return { total: seances.length, presences, statuts, enCours, sante, jours: jours.sort((x, y) => (x.date || '').localeCompare(y.date || '')), parApsa };
+  return { total: seances.length, presences, retards, statuts, enCours, sante, jours: jours.sort((x, y) => (x.date || '').localeCompare(y.date || '')), parApsa };
 }
 
 function htmlLeconsFiche(el, periode, moy) {
@@ -77,6 +82,7 @@ function htmlLeconsFiche(el, periode, moy) {
   if (b.total) {
     const lecon = motMin('lecon');
     html += `<p class="fiche-presence">Présent à <b>${b.presences} ${lecon}${b.presences > 1 ? 's' : ''} sur ${b.total}</b>${
+      b.retards ? ` · ${b.retards} retard${b.retards > 1 ? 's' : ''}` : ''}${
       Object.keys(b.statuts).length ? ' · ' + esc(liste(b.statuts)) : ''}${
       Object.keys(b.enCours).length ? ` · arrêté en cours de ${lecon} : ${esc(liste(b.enCours))}` : ''}</p>`;
   }
@@ -114,9 +120,9 @@ function vieScolaire(el, periode) {
   const seances = seancesPeriode(el.classeId, periode), evals = evalsPeriode(el.classeId, periode);
   let abs = 0, tenue = 0, retards = 0;
   for (const s of seances) {
-    const st = statutEnt(s.id, el.id);
-    if (st === 'ABS') abs++;
-    if (st === 'TEN' || (s.indicateurs || []).some(ind => statutCase(Donnees.note(s.id, el.id, ind.id) || '') === 'TEN')) tenue++;
+    const codes = codesLecon(s.id, el.id);
+    if (codes.includes('ABS')) abs++;
+    if (codes.includes('TEN') || (s.indicateurs || []).some(ind => statutCase(Donnees.note(s.id, el.id, ind.id) || '') === 'TEN')) tenue++;
     if (Donnees.note(s.id, el.id, 'presence') === 'Retard') retards++;
   }
   abs += evals.filter(e => Donnees.note(e.id, el.id) === 'ABS').length;

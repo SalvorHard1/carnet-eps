@@ -410,6 +410,259 @@ const REFERENTIEL = (() => {
       },
       socle: { C1: ['D4'], C2: ['D4', 'D5'], C3: ['D2'], C4: ['D1'], C5: ['D2'], C6: ['D3', 'D5'], C7: ['D5'] },
     },
+
+    // ---------- Anglais ----------
+    // Programme 2025 (BO n° 22 du 29/05/2025, annexes 3 et 4) : en 6e et en seconde depuis 2025, en 5e, 1re et Tle à la rentrée 2026,
+    // en 4e en 2027, en 3e en 2028. Un référentiel par classe : les trois blocs d'activités langagières du programme, et pour chacun
+    // « Ce que sait faire l'élève » aux deux niveaux du CECRL visés (LVB puis LVA), phrase par phrase, niveau en tête (« A1+ : … »).
+    // (Les niveaux de la LVC du lycée ne sont pas repris.) Ne jamais changer un code publié (des évaluations s'y rattachent).
+    ang6e: {
+      nom: 'Anglais — 6e (programme 2025)', code: '', toutes: true,
+      champs: {
+        C: ['Compréhension de l’oral et de l’écrit', [
+          ['C1', 'A1 : Il peut comprendre des expressions isolées dans des histoires, des conversations et des énoncés très simples, courts et concrets à propos de sujets familiers et quotidiens, ainsi que suivre des consignes et des instructions habituelles, à condition, en compréhension de l’oral, que le débit soit lent et que l’information soit claire.'],
+          ['C2', 'A1+ : Il peut comprendre et relier à un titre ou à un thème des expressions isolées dans des énoncés très simples, courts et concrets à propos de sujets familiers et quotidiens, ainsi que suivre des consignes et des instructions en situation prévisible à condition, en compréhension de l’oral, que le débit soit lent.'],
+        ]],
+        E: ['Expression orale et écrite', [
+          ['E1', 'A1 : Il peut utiliser des expressions et des phrases simples isolées, décrire des personnes ou des personnages, des lieux et des objets de son environnement familier, exprimer ses gouts, raconter très brièvement des évènements ou des expériences grâce à un répertoire mémorisé, écrire sous la dictée des phrases très simples ou compléter un questionnaire, prononcer un répertoire d’expressions de manière compréhensible et lire de manière expressive un texte bref préparé.'],
+          ['E2', 'A1+ : Il peut décrire brièvement des personnes ou des personnages, des lieux et des objets de son environnement familier en coordonnant des éléments simples ou en commençant à les organiser en suivant un modèle ou une trame connus.'],
+          ['E3', 'A1+ : Il peut exprimer ses gouts ou ses souhaits de manière simple, raconter brièvement des évènements ou des expériences grâce à un répertoire mémorisé ainsi que paraphraser, imiter et reprendre à son compte des phrases simples avec une aide éventuelle.'],
+        ]],
+        I: ['Interaction orale et écrite, médiation', [
+          ['I1', 'A1 : Il peut interagir de façon simple, sous réserve de répétitions, d’un débit lent, de reformulations et de corrections.'],
+          ['I2', 'A1 : Il peut répondre à des questions simples et en poser, réagir à des affirmations simples et en émettre sur des sujets très concrets, familiers et prévisibles.'],
+          ['I3', 'A1 : Il peut utiliser des expressions élémentaires de salutation et de congé.'],
+          ['I4', 'A1 : Il peut transmettre des informations simples et prévisibles d’un intérêt immédiat, données dans des textes courts et simples.'],
+          ['I5', 'A1+ : Il peut interagir de façon stéréotypée dans des situations répétées.'],
+          ['I6', 'A1+ : Il peut répondre à des questions simples et en poser, s’appuyer sur les réactions de son interlocuteur pour faire part de ses sentiments sur des sujets très concrets, familiers et prévisibles.'],
+          ['I7', 'A1+ : Il peut engager et clore une conversation de manière adaptée à son interlocuteur.'],
+          ['I8', 'A1+ : Il peut identifier une difficulté de compréhension d’ordre culturel et la signaler, faciliter la coopération en vérifiant si la compréhension est effective, demander de l’aide ou signaler le besoin d’aide d’autrui.'],
+        ]],
+      },
+    },
+    ang5e: {
+      nom: 'Anglais — 5e (programme 2025)', code: '', toutes: true,
+      champs: {
+        C: ['Compréhension de l’oral et de l’écrit', [
+          ['C1', 'A1+ : Il peut comprendre et relier à un titre ou à un thème des expressions isolées dans des énoncés très simples, courts et concrets à propos de sujets familiers et quotidiens.'],
+          ['C2', 'A1+ : Il peut suivre des consignes et instructions en situation prévisible à condition, en compréhension de l’oral, que le débit soit lent.'],
+          ['C3', 'A2 : Il peut comprendre et repérer des informations simples, relevant de situations prévisibles, exprimées dans une langue usuelle, à l’aide d’expressions connues, dans des textes, des histoires, ou des conversations.'],
+          ['C4', 'A2 : Il peut suivre les points essentiels de consignes et d’instructions à condition, en compréhension de l’oral, que la diction soit claire, bien articulée et lente.'],
+        ]],
+        E: ['Expression orale et écrite', [
+          ['E1', 'A1+ : Il peut décrire brièvement des personnes ou des personnages, des lieux et des objets de son environnement familier en coordonnant des éléments simples ou en commençant à les organiser en suivant un modèle ou une trame connus.'],
+          ['E2', 'A1+ : Il peut exprimer ses gouts ou ses souhaits de manière simple, raconter brièvement des évènements ou des expériences grâce à un répertoire mémorisé ainsi que paraphraser, imiter et reprendre à son compte des phrases simples avec une aide éventuelle.'],
+          ['E3', 'A2 : Il peut décrire des activités quotidiennes, des personnes et des lieux, ou parler brièvement de ses projets dans un futur proche en utilisant un vocabulaire de tous les jours et des expressions élémentaires avec des connecteurs simples.'],
+          ['E4', 'A2 : Il peut dire ce qu’il aime ou n’aime pas faire, ou donner ses impressions et son opinion sur des sujets d’intérêt personnel.'],
+          ['E5', 'A2 : Il peut écrire le début d’une histoire ou en continuer une, à condition de pouvoir consulter un dictionnaire et des ouvrages de référence.'],
+        ]],
+        I: ['Interaction orale et écrite, médiation', [
+          ['I1', 'A1+ : Il peut interagir de façon stéréotypée dans des situations répétées.'],
+          ['I2', 'A1+ : Il peut répondre à des questions simples et en poser, s’appuyer sur les réactions de son interlocuteur pour faire part de ses sentiments sur des sujets très concrets, familiers et prévisibles.'],
+          ['I3', 'A1+ : Il peut engager et clore une conversation de manière adaptée à son interlocuteur.'],
+          ['I4', 'A1+ : Il peut identifier une difficulté de compréhension d’ordre culturel et la signaler, faciliter la coopération en vérifiant si la compréhension est effective, demander de l’aide ou signaler le besoin d’aide d’autrui.'],
+          ['I5', 'A2 : Il peut communiquer dans le cadre d’une tâche simple et courante ne demandant qu’un échange d’information simple et direct sur des sujets familiers.'],
+          ['I6', 'A2 : Il peut participer à des échanges de type social très courts, mais sa capacité à soutenir une conversation dépend fortement de l’aide que l’interlocuteur peut lui apporter (il est rarement capable de comprendre suffisamment pour alimenter volontairement la conversation).'],
+          ['I7', 'A2 : Il peut reconnaitre les difficultés et indiquer en langage simple la nature apparente d’un problème.'],
+          ['I8', 'A2 : Il peut transmettre les points principaux de conversations ou de textes sur des sujets d’intérêt immédiat à condition qu’ils soient exprimés clairement et en langage simple.'],
+        ]],
+      },
+    },
+    ang4e: {
+      nom: 'Anglais — 4e (programme 2025, en 4e à la rentrée 2027)', code: '', toutes: true,
+      champs: {
+        C: ['Compréhension de l’oral et de l’écrit', [
+          ['C1', 'A1+ : Il peut comprendre et relier à un titre ou à un thème des expressions isolées dans des énoncés très simples, courts et concrets à propos de sujets familiers et quotidiens, ainsi suivre des consignes et des instructions en situation prévisible à condition, en compréhension de l’oral, que le débit soit lent.'],
+          ['C2', 'A2+ : Il peut repérer et comprendre les informations principales relevant de situations prévisibles ou de sujets familiers, exprimées dans un vocabulaire fréquent dans une gamme variée de textes, ainsi que dans des conversations ou des émissions, à condition, en compréhension de l’oral, que le propos soit clair et lent.'],
+        ]],
+        E: ['Expression orale et écrite', [
+          ['E1', 'A1+ : Il peut décrire brièvement des personnes ou personnages, lieux et objets de son environnement familier en coordonnant des éléments simples ou en commençant à les organiser en suivant un modèle ou une trame connus.'],
+          ['E2', 'A1+ : Il peut exprimer ses gouts ou ses souhaits de manière simple, raconter brièvement des évènements ou des expériences grâce à un répertoire mémorisé ainsi que paraphraser, imiter et reprendre à son compte des phrases simples avec une aide éventuelle.'],
+          ['E3', 'A2+ : Il peut présenter ou décrire des aspects de son environnement quotidien tels que les gens, les lieux, des projets, des habitudes et occupations journalières, des activités passées et des expériences personnelles.'],
+          ['E4', 'A2+ : Il peut donner des explications pour justifier pourquoi une chose lui plaît ou lui déplaît, et indiquer ses préférences en faisant des comparaisons de façon simple et directe.'],
+        ]],
+        I: ['Interaction orale et écrite, médiation', [
+          ['I1', 'A1+ : Il peut interagir de façon stéréotypée dans des situations répétées.'],
+          ['I2', 'A1+ : Il peut répondre à des questions simples et en poser, s’appuyer sur les réactions de son interlocuteur pour faire part de ses sentiments sur des sujets très concrets, familiers et prévisibles.'],
+          ['I3', 'A1+ : Il peut engager et clore une conversation de manière adaptée à son interlocuteur.'],
+          ['I4', 'A1+ : Il peut identifier une difficulté de compréhension d’ordre culturel et la signaler, faciliter la coopération en vérifiant si la compréhension est effective, demander de l’aide ou signaler le besoin d’aide d’autrui.'],
+          ['I5', 'A2+ : Il peut interagir avec une aisance suffisante dans des situations bien structurées ou prévisibles.'],
+          ['I6', 'A2+ : Il peut faire face à des échanges courants ou sur des thématiques connues sans effort excessif.'],
+          ['I7', 'A2+ : Il peut poser des questions, répondre à des questions et échanger des idées et des renseignements sur des sujets familiers dans des situations familières et prévisibles.'],
+          ['I8', 'A2+ : Il peut relater des informations pertinentes présentes dans des textes informatifs bien structurés, assez courts et simples, à condition qu’elles portent sur des sujets familiers et prévisibles.'],
+        ]],
+      },
+    },
+    ang3e: {
+      nom: 'Anglais — 3e (programme 2025, en 3e à la rentrée 2028)', code: '', toutes: true,
+      champs: {
+        C: ['Compréhension de l’oral et de l’écrit', [
+          ['C1', 'A2 : Il peut comprendre et repérer des informations simples, relevant de situations prévisibles, exprimées dans une langue usuelle, à l’aide d’expressions connues, dans des textes, histoires, ou conversations ; il peut suivre les points essentiels de consignes et instructions à condition, en compréhension de l’oral, que la diction soit claire, bien articulée et lente.'],
+          ['C2', 'B1 : S’agissant de sujets familiers, il peut comprendre les points principaux et des éléments descriptifs dans des textes factuels rédigés dans un langage courant, ainsi que des interventions dans une langue claire et standard.'],
+          ['C3', 'B1 : Il peut comprendre les points principaux de bulletins d’information radiophoniques, ou de programmes télévisés sur des sujets familiers si le débit est assez lent et la langue relativement articulée ainsi que suivre de nombreux films dans lesquels l’histoire repose largement sur l’action et sur l’image et où la langue est claire et directe.'],
+          ['C4', 'B1 : Il peut suivre l’intrigue de récits, de romans simples et de bandes dessinées si le scénario est clair et linéaire, et à condition de pouvoir utiliser un dictionnaire.'],
+        ]],
+        E: ['Expression orale et écrite', [
+          ['E1', 'A2 : Il peut décrire des activités quotidiennes, des personnes et des lieux, ou parler brièvement de ses projets dans un futur proche en utilisant un vocabulaire de tous les jours et des expressions simples avec des connecteurs simples.'],
+          ['E2', 'A2 : Il peut dire ce qu’il aime ou n’aime pas faire, ou donner ses impressions et son opinion sur des sujets d’intérêt personnel.'],
+          ['E3', 'A2 : Il peut écrire le début d’une histoire ou en continuer une, à condition de pouvoir consulter un dictionnaire et des ouvrages de référence.'],
+          ['E4', 'B1 : Il peut raconter une histoire, décrire un évènement et exprimer clairement ses sentiments par rapport à quelque chose qu’il a vécu et expliquer pourquoi il ressent ces sentiments.'],
+          ['E5', 'B1 : Il peut faire un exposé préparé ou une description détaillée non complexe sur un sujet familier qui soit assez clair pour être suivi sans difficulté la plupart du temps.'],
+          ['E6', 'B1 : Il peut donner des raisons simples pour justifier un point de vue, par exemple pour rédiger une critique sur un film, un livre ou un programme télévisé, en utilisant des structures simples et un vocabulaire peu étendu.'],
+        ]],
+        I: ['Interaction orale et écrite, médiation', [
+          ['I1', 'A2 : Il peut communiquer dans le cadre d’une tâche simple et courante ne demandant qu’un échange d’information simple et direct sur des sujets familiers.'],
+          ['I2', 'A2 : Il peut participer à des échanges de type social très courts, mais sa capacité à soutenir une conversation dépend fortement de l’aide que l’interlocuteur peut lui apporter ; il est rarement capable de comprendre suffisamment pour alimenter volontairement la conversation.'],
+          ['I3', 'A2 : Il peut reconnaitre les difficultés et indiquer en langage simple la nature apparente d’un problème.'],
+          ['I4', 'A2 : Il peut transmettre les points principaux de conversations ou de textes sur des sujets d’intérêt immédiat à condition qu’ils soient exprimés clairement et en langage simple.'],
+          ['I5', 'B1 : Il peut aborder une conversation en langue standard clairement articulée, sur un sujet familier, bien qu’il lui soit parfois nécessaire de faire répéter certains mots ou expressions et même s’il peut parfois être difficile à suivre lorsqu’il essaie de formuler exactement ce qu’il aimerait dire (expression de sentiments, comparaison, opposition).'],
+          ['I6', 'B1 : Il peut prendre part à des conversations simples de façon prolongée tout en prenant quelques initiatives, mais en restant très dépendant de l’interlocuteur.'],
+          ['I7', 'B1 : Il peut résumer (en langue Y), l’information et les arguments issus de textes, dossiers, etc. (en langue X), sur des sujets familiers.'],
+          ['I8', 'B1 : Il peut rassembler des éléments d’information de sources diverses (en langue X) et les résumer pour quelqu’un d’autre (en langue Y).'],
+          ['I9', 'B1 : Il peut donner des consignes simples et claires pour organiser une activité et poser des questions pour amener les personnes à clarifier leur raisonnement.'],
+          ['I10', 'B1 : Il peut montrer sa compréhension des problèmes clés dans un différend sur un sujet qui lui est familier et adresser des demandes simples pour obtenir confirmation ou clarification.'],
+        ]],
+      },
+    },
+    ang2nde: {
+      nom: 'Anglais — seconde (programme 2025)', code: '', toutes: true,
+      champs: {
+        C: ['Compréhension de l’oral et de l’écrit', [
+          ['C1', 'A2+ : Il peut repérer et comprendre les informations principales relevant de situations prévisibles ou de sujets familiers, exprimées dans un vocabulaire fréquent dans une gamme variée de textes, ainsi que dans des conversations ou émissions, à condition, en compréhension de l’oral, que le propos soit clair et lent.'],
+          ['C2', 'B1+ : S’agissant de sujets familiers, il peut suivre une présentation et y distinguer les idées principales des détails qui s’y rapportent ainsi que comprendre l’information contenue dans la plupart des documents enregistrés ou radiodiffusés d’intérêt courant, à condition que la langue soit standard et clairement structurée.'],
+          ['C3', 'B1+ : Il peut comprendre des textes factuels ou courts sur des sujets familiers ou d’intérêt courant dans lesquels les gens donnent leur point de vue, lire dans des journaux et des magazines des comptes rendus de films, de livres, etc., qui ont été écrits pour un large public et en comprendre les points principaux.'],
+          ['C4', 'B1+ : Il peut identifier le schéma argumentatif suivi sans en comprendre nécessairement le détail.'],
+        ]],
+        E: ['Expression orale et écrite', [
+          ['E1', 'A2+ : Il peut présenter ou décrire des aspects de son environnement quotidien, tels que les gens, les lieux, des projets, des habitudes et occupations journalières, des activités passées et des expériences personnelles.'],
+          ['E2', 'A2+ : Il peut donner des explications pour justifier pourquoi une chose lui plaît ou lui déplaît, et indiquer ses préférences en faisant des comparaisons de façon simple et directe.'],
+          ['E3', 'B1+ : Il peut développer une histoire, décrire assez précisément un évènement, exprimer clairement ses sentiments par rapport à quelque chose qu’il a vécu et expliquer pourquoi il ressent ces sentiments.'],
+          ['E4', 'B1+ : Il peut suffisamment bien développer une argumentation pour être compris sans difficulté la plupart du temps en donnant des raisons simples pour justifier un point de vue sur un sujet familier.'],
+          ['E5', 'B1+ : Il peut rédiger une critique ou un compte rendu structuré sur un film, un livre ou un programme télévisé, en utilisant une large gamme de structures adaptées et un vocabulaire assez étendu.'],
+        ]],
+        I: ['Interaction orale et écrite, médiation', [
+          ['I1', 'A2+ : Il peut interagir avec une aisance raisonnable dans des situations bien structurées ou prévisibles.'],
+          ['I2', 'A2+ : Il peut faire face à des échanges courants ou sur des thématiques connues sans effort excessif ; il peut poser des questions, répondre à des questions et échanger des idées et des renseignements sur des sujets familiers dans des situations familières et prévisibles.'],
+          ['I3', 'A2+ : Il peut transmettre des informations pertinentes présentes dans des textes informatifs bien structurés, assez courts et simples, à condition qu’elles portent sur des sujets familiers et prévisibles.'],
+          ['I4', 'B1+ : Il peut démarrer une conversation sur des sujets familiers et aider à la poursuivre en posant des questions assez spontanées sur une expérience ou un évènement particulier, et exprimer ses réactions et son opinion.'],
+          ['I5', 'B1+ : Il peut soutenir des conversations relativement longues sur des sujets d’intérêt général, à condition que l’interlocuteur fasse un effort pour faciliter la compréhension.'],
+          ['I6', 'B1+ : Il peut résumer (en langue Y), l’information et les arguments contenus dans des textes (en langue X), sur des sujets d’ordre général ou personnel.'],
+          ['I7', 'B1+ : Il peut résumer (en langue Y) un court récit ou un article, un discours, une discussion, un entretien ou un reportage (en langue X) et répondre à des questions portant sur des détails.'],
+          ['I8', 'B1+ : Il peut expliquer les différents rôles des participants lors d’un travail collectif, donner des consignes claires pour un travail en groupe.'],
+          ['I9', 'B1+ : Il peut demander à son interlocuteur de préciser son propos.'],
+          ['I10', 'B1+ : Il peut demander aux parties en désaccord d’expliquer leur point de vue et peut répondre brièvement à ces explications, à condition que le sujet lui soit familier et que les interlocuteurs parlent clairement.'],
+        ]],
+      },
+    },
+    ang1re: {
+      nom: 'Anglais — première (programme 2025)', code: '', toutes: true,
+      champs: {
+        C: ['Compréhension de l’oral et de l’écrit', [
+          ['C1', 'B1 : S’agissant de sujets familiers, il peut comprendre les points principaux et des éléments descriptifs dans des textes factuels rédigés dans un langage courant, ainsi que des interventions dans une langue claire et standard.'],
+          ['C2', 'B1 : Il peut comprendre les points principaux de bulletins d’information radiophoniques, ou de programmes télévisés sur des sujets familiers si le débit est assez lent et la langue relativement articulée ainsi que suivre de nombreux films dans lesquels l’histoire repose largement sur l’action et l’image et où la langue est claire et directe.'],
+          ['C3', 'B1 : Il peut suivre l’intrigue de récits, de romans simples et de bandes dessinées si le scénario est clair et linéaire, et à condition de pouvoir utiliser un dictionnaire.'],
+          ['C4', 'B1+ : S’agissant de sujets familiers, il peut suivre une présentation et y distinguer les idées principales des détails qui s’y rapportent ainsi que comprendre l’information contenue dans la plupart des documents enregistrés ou radiodiffusés d’intérêt courant, à condition que la langue soit standard et clairement structurée.'],
+          ['C5', 'B1+ : Il peut comprendre des textes factuels ou courts sur des sujets familiers ou d’intérêt courant dans lesquels les gens donnent leur point de vue, lire dans des journaux et des magazines des comptes rendus de films, de livres, etc., qui ont été écrits pour un large public et en comprendre les points principaux.'],
+          ['C6', 'B1+ : Il peut identifier le schéma argumentatif suivi sans en comprendre nécessairement le détail.'],
+        ]],
+        E: ['Expression orale et écrite', [
+          ['E1', 'B1 : Il peut raconter une histoire, décrire un évènement et exprimer clairement ses sentiments par rapport à quelque chose qu’il a vécu et expliquer pourquoi il ressent ces sentiments.'],
+          ['E2', 'B1 : Il peut faire un exposé préparé ou une description détaillée non complexe sur un sujet familier qui soient assez clairs pour être suivis sans difficulté la plupart du temps.'],
+          ['E3', 'B1 : Il peut donner des raisons simples pour justifier un point de vue, par exemple pour rédiger une critique simple sur un film, un livre ou un programme télévisé, en utilisant des structures simples et un vocabulaire peu étendu.'],
+          ['E4', 'B1+ : Il peut développer une histoire, décrire assez précisément un évènement, exprimer clairement ses sentiments par rapport à quelque chose qu’il a vécu et expliquer pourquoi il ressent ces sentiments.'],
+          ['E5', 'B1+ : Il peut développer une argumentation suffisamment bien pour être compris sans difficulté la plupart du temps en donnant des raisons simples pour justifier un point de vue sur un sujet familier.'],
+          ['E6', 'B1+ : Il peut rédiger une critique ou un compte rendu structuré sur un film, un livre ou un programme télévisé, en utilisant une large gamme de structures adaptées et un vocabulaire assez étendu.'],
+        ]],
+        I: ['Interaction orale et écrite, médiation', [
+          ['I1', 'B1 : Il peut aborder une conversation en langue standard clairement articulée, sur un sujet familier, bien qu’il lui soit parfois nécessaire de faire répéter certains mots ou expressions et même s’il peut parfois être difficile à suivre lorsqu’il essaie de formuler exactement ce qu’il aimerait dire (expression de sentiments, comparaison, opposition).'],
+          ['I2', 'B1 : Il peut prendre part à des conversations simples de façon prolongée tout en prenant quelques initiatives, mais en restant très dépendant de l’interlocuteur.'],
+          ['I3', 'B1 : Il peut résumer (en langue Y), l’information et les arguments issus de textes / dossiers, etc. (en langue X), sur des sujets familiers.'],
+          ['I4', 'B1 : Il peut rassembler des éléments d’information de sources diverses (en langue X) et les résumer pour quelqu’un d’autre (en langue Y).'],
+          ['I5', 'B1 : Il peut donner des consignes simples et claires pour organiser une activité et poser des questions pour amener les personnes à clarifier leur raisonnement.'],
+          ['I6', 'B1 : Il peut montrer sa compréhension des problèmes clés dans un différend sur un sujet qui lui est familier et adresser des demandes simples pour obtenir confirmation et/ou clarification.'],
+          ['I7', 'B1+ : Il peut démarrer une conversation sur des sujets familiers et aider à la poursuivre en posant des questions assez spontanées sur une expérience ou un évènement particulier, et exprimer ses réactions et son opinion.'],
+          ['I8', 'B1+ : Il peut soutenir des conversations relativement longues sur des sujets d’intérêt général, à condition que l’interlocuteur fasse un effort pour faciliter la compréhension.'],
+          ['I9', 'B1+ : Il peut résumer (en langue Y), l’information et les arguments contenus dans des textes (en langue X), sur des sujets d’ordre général ou personnel.'],
+          ['I10', 'B1+ : Il peut résumer (en langue Y) un court récit ou un article, un discours, une discussion, un entretien ou un reportage (en langue X) et répondre à des questions portant sur des détails.'],
+          ['I11', 'B1+ : Il peut expliquer les différents rôles des participants lors d’un travail collectif, donner des consignes claires pour un travail en groupe.'],
+          ['I12', 'B1+ : Il peut demander à son interlocuteur de préciser son propos.'],
+          ['I13', 'B1+ : Il peut demander aux parties en désaccord d’expliquer leur point de vue et peut répondre brièvement à ces explications, à condition que le sujet lui soit familier et que les interlocuteurs parlent clairement.'],
+        ]],
+      },
+    },
+    angTle: {
+      nom: 'Anglais — terminale (programme 2025)', code: '', toutes: true,
+      champs: {
+        C: ['Compréhension de l’oral et de l’écrit', [
+          ['C1', 'B1 : S’agissant de sujets familiers, il peut comprendre les points principaux et des éléments descriptifs dans des textes factuels rédigés dans un langage courant, ainsi que des interventions dans une langue claire et standard.'],
+          ['C2', 'B1 : Il peut comprendre les points principaux de bulletins d’information radiophoniques, ou de programmes télévisés sur des sujets familiers si le débit est assez lent et la langue relativement articulée ainsi que suivre de nombreux films dans lesquels l’histoire repose largement sur l’action et l’image et où la langue est claire et directe.'],
+          ['C3', 'B2 : S’agissant de sujets assez familiers, il peut comprendre les principaux points de textes et d’interventions complexes et d’une certaine longueur, en distinguant faits et points de vue, en identifiant des détails pertinents, en repérant la structuration chronologique, discursive et argumentative, en étant éventuellement aidé, à l’oral, par la présence d’un plan accompagnant l’intervention.'],
+          ['C4', 'B2 : Il peut comprendre la plupart des reportages ou des films en langue standard et identifier le ton, l’humeur, l’intention ou le point de vue du locuteur.'],
+          ['C5', 'B2 : Il peut lire de manière autonome une grande variété de textes et parcourir rapidement plusieurs types de textes en parallèle pour en relever les points pertinents.'],
+        ]],
+        E: ['Expression orale et écrite', [
+          ['E1', 'B1 : Il peut raconter une histoire, décrire un évènement et exprimer clairement ses sentiments par rapport à quelque chose qu’il a vécu et expliquer pourquoi il ressent ces sentiments.'],
+          ['E2', 'B1 : Il peut faire un exposé préparé ou une description détaillée non complexe sur un sujet familier qui soient assez clairs pour être suivis sans difficulté la plupart du temps.'],
+          ['E3', 'B1 : Il peut donner des raisons simples pour justifier un point de vue, par exemple pour rédiger une critique simple sur un film, un livre ou un programme télévisé, en utilisant des structures simples et un vocabulaire peu étendu.'],
+          ['E4', 'B2 : Il peut développer de manière claire, détaillée et cohérente une gamme étendue de sujets en relation avec son domaine d’intérêt, y compris, à l’oral, en s’écartant spontanément d’un texte préparé pour s’adapter à son public.'],
+          ['E5', 'B2 : Il peut dire de façon détaillée en quoi des évènements et des expériences le touchent personnellement.'],
+          ['E6', 'B2 : Il peut développer méthodiquement une argumentation en mettant en évidence les points significatifs et les éléments pertinents, par exemple pour écrire une critique de film ou de livre ou pour produire une synthèse.'],
+        ]],
+        I: ['Interaction orale et écrite, médiation', [
+          ['I1', 'B1 : Il peut aborder une conversation en langue standard clairement articulée, sur un sujet familier, bien qu’il lui soit parfois nécessaire de faire répéter certains mots ou expressions et même s’il peut parfois être difficile à suivre lorsqu’il essaie de formuler exactement ce qu’il aimerait dire (expression de sentiments, comparaison, opposition).'],
+          ['I2', 'B1 : Il peut prendre part à des conversations simples de façon prolongée tout en prenant quelques initiatives, mais en restant très dépendant de l’interlocuteur.'],
+          ['I3', 'B1 : Il peut résumer (en langue Y), l’information et les arguments issus de textes ou dossiers, etc. (en langue X), sur des sujets familiers.'],
+          ['I4', 'B1 : Il peut rassembler des éléments d’information de sources diverses (en langue X) et les résumer pour quelqu’un d’autre (en langue Y).'],
+          ['I5', 'B1 : Il peut donner des consignes simples et claires pour organiser une activité et poser des questions pour amener les personnes à clarifier leur raisonnement.'],
+          ['I6', 'B1 : Il peut montrer sa compréhension des problèmes clés dans un différend sur un sujet qui lui est familier et adresser des demandes simples pour obtenir confirmation et/ou clarification.'],
+          ['I7', 'B2 : Il peut exposer ses idées et ses opinions, et des sujets complexes familiers, argumenter, identifier avec précision les arguments d’autrui et y réagir de façon convaincante en langue standard.'],
+          ['I8', 'B2 : Il peut conduire un entretien ou une conversation avec efficacité et aisance, en s’écartant spontanément des questions préparées et en exploitant et relançant les réponses intéressantes.'],
+          ['I9', 'B2 : Il peut (en langue Y), faire une synthèse et rendre compte d’informations et d’arguments venant de diverses sources orales et écrites (en langue X).'],
+          ['I10', 'B2 : Il peut comparer, opposer et synthétiser (en langue Y), des informations et points de vue différents (en langue X).'],
+          ['I11', 'B2 : Il peut organiser et gérer un travail collectif de façon efficace, agir comme rapporteur d’un groupe, noter les idées et les décisions, les discuter avec le groupe et faire ensuite en plénière un résumé des points de vue exprimés.'],
+          ['I12', 'B2 : Il peut aider des interlocuteurs à mieux se comprendre et à obtenir un consensus en reformulant leurs positions ou, à l’occasion de rencontres interculturelles, reconnaitre des points de vue différents de sa propre vision du monde et en tenir compte, clarifier les malentendus et discuter des ressemblances et des différences de points de vue et d’approches en vue de faciliter l’interaction ou les échanges et de permettre à la discussion d’avancer.'],
+        ]],
+      },
+    },
+    // 4e et 3e jusqu'au nouveau programme : cycle 4 de 2020 (BO n° 31 du 30/07/2020). Compétences travaillées = activités langagières,
+    // éléments = « attendus de fin de cycle » aux niveaux A1, A2 et B1 (LV1 : A2 au moins, LV2 : A1 au moins), plus la compétence culturelle ;
+    // domaines du socle d'après le tableau des compétences travaillées.
+    angCycle4: {
+      nom: 'Anglais — cycle 4 (4e, 3e : programme 2020)', code: '', toutes: true,
+      champs: {
+        CO: ['Écouter et comprendre', [
+          ['CO1', 'A1 : Peut comprendre des mots familiers et des expressions courantes sur lui-même, sa famille et son environnement.'],
+          ['CO2', 'A2 : Peut comprendre une intervention brève si elle est claire et simple.'],
+          ['CO3', 'B1 : Peut comprendre une information factuelle sur des sujets simples en distinguant l’idée générale et les points de détail, à condition que l’articulation soit claire et l’accent courant.'],
+        ]],
+        CE: ['Lire', [
+          ['CE1', 'A1 : Peut comprendre des textes très courts et très simples, phrase par phrase, en relevant des noms, des mots familiers et des expressions très élémentaires et en relisant si nécessaire.'],
+          ['CE2', 'A2 : Peut comprendre de courts textes simples sur des sujets concrets courants avec une fréquence élevée de langue quotidienne.'],
+          ['CE3', 'B1 : Peut lire des textes factuels directs sur des sujets relatifs à son domaine et à ses intérêts avec un niveau satisfaisant de compréhension.'],
+        ]],
+        EOC: ['Parler en continu', [
+          ['EOC1', 'A1 : Peut produire des expressions simples, isolées, sur les gens et les choses.'],
+          ['EOC2', 'A2 : Peut décrire ou présenter simplement des gens, des conditions de vie, des activités quotidiennes, ce qu’on aime ou pas, par de courtes séries d’expressions ou de phrases.'],
+          ['EOC3', 'B1 : Peut assez aisément mener à bien une description directe et non compliquée de sujets variés dans son domaine en la présentant comme une succession linéaire de points.'],
+        ]],
+        EE: ['Écrire', [
+          ['EE1', 'A1 : Peut écrire des expressions et phrases simples isolées.'],
+          ['EE2', 'A2 : Peut écrire une série d’expressions et de phrases simples reliées par des connecteurs simples tels que « et », « mais » et « parce que ».'],
+          ['EE3', 'B1 : Peut écrire un énoncé simple et bref sur des sujets familiers ou déjà connus.'],
+        ]],
+        EOI: ['Réagir et dialoguer', [
+          ['EOI1', 'A1 : Peut interagir brièvement dans des situations déjà connues en utilisant des mots et expressions simples et avec un débit lent.'],
+          ['EOI2', 'A2 : Peut interagir avec une aisance raisonnable dans des situations bien structurées et de courtes conversations à condition que le locuteur apporte de l’aide le cas échéant.'],
+          ['EOI3', 'B1 : Peut exprimer un avis, manifester un sentiment et donner quelques éléments simples de contexte sur un sujet abstrait ou culturel.'],
+        ]],
+        CULT: ['Découvrir les aspects culturels d’une langue vivante étrangère et régionale', [
+          ['CULT1', 'Percevoir les spécificités culturelles des pays et des régions de la langue étudiée en dépassant la vision figée et schématique des stéréotypes et des clichés.'],
+          ['CULT2', 'Mobiliser des références culturelles pour interpréter les éléments d’un message, d’un texte, d’un document sonore.'],
+          ['CULT3', 'Mobiliser ses connaissances culturelles pour décrire des personnages réels ou imaginaires, raconter.'],
+        ]],
+      },
+      socle: { CO: ['D1', 'D2'], CE: ['D1', 'D2'], EOC: ['D1', 'D2', 'D3'], EE: ['D1', 'D2', 'D5'], EOI: ['D1', 'D2'], CULT: ['D1', 'D2', 'D3', 'D5'] },
+    },
   };
 
   // Mise en forme : chaque attendu reçoit un identifiant stable (ex. « cycle4.CA1.2 ») et un code (AFC2, AFL1…).

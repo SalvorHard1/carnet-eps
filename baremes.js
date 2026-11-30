@@ -257,6 +257,46 @@ const BAREMES_DISCIPLINES = {
         blocCriteres('Échanges', [['Répond aux questions avec justesse', 3]])] },
     ],
   },
+  // Anglais : un modèle par activité langagière, rangé par famille (compréhension, oral, écrit). Grilles indicatives, sur 20.
+  anglais: {
+    niveaux: { college: 'Collège', lycee: 'Lycée' },
+    familles: { Compréhension: 'CA2', Oral: 'CA3', Écrit: 'CA4' },
+    nomFamille: 'Type',
+    modeles: [
+      { nom: 'Compréhension de l’oral', famille: 'Compréhension', fabrique: niveau => [
+        degresSvt('Repérer', [['Relever les informations explicites (qui, quoi, où, quand)', 6]]),
+        degresSvt('Comprendre', [['Restituer le sens général et l’enchaînement des idées', 8]]),
+        degresSvt('Interpréter', [[niveau === 'lycee' ? 'Saisir le point de vue, le ton, l’implicite' : 'Comprendre les sentiments et les intentions', 6]])] },
+      { nom: 'Compréhension de l’écrit', famille: 'Compréhension', fabrique: niveau => [
+        degresSvt('Repérer', [['Relever les informations explicites du texte', 6]]),
+        degresSvt('Comprendre', [['Restituer le sens général et l’organisation du texte', 8]]),
+        degresSvt('Interpréter', [[niveau === 'lycee' ? 'Saisir le point de vue de l’auteur, l’implicite' : 'Comprendre les sentiments et les intentions des personnages', 6]])] },
+      { nom: 'Expression orale en continu', famille: 'Oral', fabrique: () => [
+        degresSvt('Réalisation de la tâche', [['Traiter le sujet, contenu riche et pertinent', 6]]),
+        degresSvt('Correction de la langue', [['Structures grammaticales maîtrisées', 3], ['Lexique adapté et varié', 3]]),
+        degresSvt('Prononciation', [['Sons, accents de mots, intonation', 4]]),
+        degresSvt('Aisance', [['Débit, détaché de ses notes, regard', 4]])] },
+      { nom: 'Interaction orale', famille: 'Oral', fabrique: () => [
+        degresSvt('Réagir et dialoguer', [['Poser des questions, répondre, relancer l’échange', 6]]),
+        degresSvt('Correction de la langue', [['Structures et lexique adaptés à la situation', 5]]),
+        degresSvt('Prononciation', [['Se faire comprendre sans effort de l’interlocuteur', 4]]),
+        degresSvt('Spontanéité', [['Prendre la parole sans préparation écrite', 5]])] },
+      { nom: 'Expression écrite', famille: 'Écrit', fabrique: () => [
+        degresSvt('Réalisation de la tâche', [['Respecter la consigne (type de texte, longueur, destinataire)', 6]]),
+        degresSvt('Cohérence', [['Texte organisé, idées reliées par des connecteurs', 4]]),
+        degresSvt('Correction grammaticale', [['Temps, accords, construction des phrases', 5]]),
+        degresSvt('Lexique et orthographe', [['Vocabulaire varié et bien orthographié', 5]])] },
+      { nom: 'Médiation', famille: 'Écrit', fabrique: () => [
+        degresSvt('Transmettre', [['Rendre compte des informations essentielles du document', 8]]),
+        degresSvt('Adapter', [['Tenir compte du destinataire et de la situation', 6]]),
+        degresSvt('Langue', [['Langue claire et correcte', 6]])] },
+      { nom: 'Tâche finale', famille: 'Oral', fabrique: () => [
+        degresSvt('Réalisation de la tâche', [['Production complète, conforme au projet', 6]]),
+        degresSvt('Réinvestissement', [['Lexique et structures de la séquence réutilisés', 6]]),
+        degresSvt('Correction et prononciation', [['Langue correcte, se faire comprendre', 4]]),
+        degresSvt('Dimension culturelle', [['Références culturelles de l’axe mobilisées', 4]])] },
+    ],
+  },
 };
 const baremesDiscipline = () => BAREMES_DISCIPLINES[disciplineActive()] || null;
 // Activités (EPS) ou types d'épreuve (SVT) qui ont un modèle fourni, et niveaux proposés.

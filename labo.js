@@ -379,7 +379,7 @@ function htmlSecurite(c) {
   // Pour le professeur : élèves avec un PAI, oublis de matériel notés aujourd'hui (appel ou séance du jour).
   const els = elevesDe(c.id), pai = els.filter(el => aPai(el));
   const seancesJour = seancesDe(c.id).filter(s => s.date === auj);
-  const oublis = els.filter(el => seancesJour.some(s => statutEnt(s.id, el.id) === 'TEN'));
+  const oublis = els.filter(el => seancesJour.some(s => codesLecon(s.id, el.id).includes('TEN')));
   const coche = (liste, [id, icone, texte]) => `<label class="case"><input type="checkbox" data-lb-secu="${liste}|${id}" ${cfg[liste].includes(id) ? 'checked' : ''}> ${icone} ${esc(texte)}</label>`;
   return `
     <details class="reglages-labo" data-lb-details="securite" ${cfg.prepa !== false ? 'open' : ''}><summary>⚙ Préparer les consignes du TP</summary>
@@ -453,7 +453,7 @@ function htmlBinomes(c) {
   return `
     ${htmlPresents(c)}
     <div class="ligne reglage-outil">
-      <label>Par paillasse<select data-lb-champ="binomes.taille">${choix('taille', [[2, '2 élèves (binômes)'], [3, '3 élèves (trinômes)'], [4, '4 élèves']])}</select></label>
+      <label>Par ${motMin('paillasse')}<select data-lb-champ="binomes.taille">${choix('taille', [[2, '2 élèves (binômes)'], [3, '3 élèves (trinômes)'], [4, '4 élèves']])}</select></label>
       <label>Composition<select data-lb-champ="binomes.composition">${choix('composition', [['heterogene', 'Niveaux mélangés'], ['homogene', 'Niveaux proches'], ['aleatoire', 'Au hasard']])}</select></label>
       ${cfg.composition !== 'aleatoire' && !enModeEleve() ? `<label>Niveau d’après<select data-lb-champ="binomes.critere">${criteresNiveau(c).map(gr => `${gr.groupe ? `<optgroup label="${esc(gr.groupe)}">` : ''}${gr.liste.map(([v, nom]) =>
         `<option value="${esc(v)}" ${cfg.critere === v ? 'selected' : ''}>${esc(nom)}</option>`).join('')}${gr.groupe ? '</optgroup>' : ''}`).join('')}</select></label>` : ''}
@@ -462,13 +462,13 @@ function htmlBinomes(c) {
     <div class="boutons-outil">
       <button class="primaire gros" data-lb="binomes-faire">🎲 ${groupes.length ? 'Refaire les binômes' : 'Faire les binômes'}</button>
       ${groupes.length && !enModeEleve() ? `<button data-lb="binomes-retenir" title="Mémoriser ces binômes : les prochains tirages éviteront de les refaire">📌 Retenir pour la suite</button>` : ''}
-      ${cfg.historique.length && !enModeEleve() ? `<button data-lb="binomes-oublier" title="Oublier les binômes retenus">Oublier l’historique (${cfg.historique.length} TP)</button>` : ''}
+      ${cfg.historique.length && !enModeEleve() ? `<button data-lb="binomes-oublier" title="Oublier les binômes retenus">Oublier l’historique (${cfg.historique.length} ${mot('tpBinomes')})</button>` : ''}
     </div>
-    ${groupes.length ? `<p class="aide">Touche deux élèves de paillasses différentes pour les échanger.</p>
+    ${groupes.length ? `<p class="aide">Touche deux élèves qui ne sont pas ensemble pour les échanger.</p>
     <div class="paillasses">${groupes.map((gr, k) => {
       const refait = gr.some((a, i) => gr.slice(i + 1).some(b => deja.has(clePaire(a, b))));
       const moy = niv ? gr.map(id => niv(id)?.val).filter(v => v !== null && v !== undefined) : [];
-      return `<div class="paillasse${refait ? ' refait' : ''}"><div class="tete-labo"><b>Paillasse ${k + 1}</b>
+      return `<div class="paillasse${refait ? ' refait' : ''}"><div class="tete-labo"><b>${esc(mot('paillasse'))} ${k + 1}</b>
         ${moy.length ? `<span class="aide">niveau ${fmtLabo(moy.reduce((a, b) => a + b, 0) / moy.length)}</span>` : ''}${refait ? '<span class="aide">· déjà ensemble</span>' : ''}</div>
         ${gr.map(id => `<button type="button" class="chip-present${cfg.selection === id ? ' choisi' : ''}" data-lb="binomes-choisir" data-arg="${id}">${esc(nomOutil(id))}</button>`).join('')}</div>`;
     }).join('')}</div>` : '<p class="aide">Coche les absents (👤 Présents), puis « Faire les binômes ».</p>'}`;
@@ -477,8 +477,8 @@ function htmlBinomes(c) {
 TRANSFERTS.binomes = c => {
   const cfg = cfgBinomes(c), groupes = cfg.liste.filter(g => g.length);
   if (!groupes.length) throw new Error('Fais d’abord les binômes.');
-  const noms = groupes.map((_, k) => 'Paillasse ' + (k + 1));
-  return { titre: 'Binômes de TP', apsa: '', colonnes: [{ nom: 'Paillasse', type: 'choix', options: noms,
+  const noms = groupes.map((_, k) => mot('paillasse') + ' ' + (k + 1));
+  return { titre: profil().outilsRenommes?.binomes?.nom || 'Binômes de TP', apsa: '', colonnes: [{ nom: mot('paillasse'), type: 'choix', options: noms,
     valeurs: Object.fromEntries(groupes.flatMap((gr, k) => gr.map(id => [id, noms[k]]))) }] };
 };
 

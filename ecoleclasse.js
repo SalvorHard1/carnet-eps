@@ -13,11 +13,11 @@ OUTILS.push(
   { id: 'metiers', famille: 'classe', disciplines: ['ecole'], icone: '', nom: 'Métiers de la classe', info: 'Qui distribue, qui efface : les métiers tournent chaque semaine', classe: true, eleve: false, sansEffacer: true },
   { id: 'coupons', famille: 'classe', disciplines: ['ecole'], icone: '', nom: 'Coupons rendus', info: 'Autorisation, sortie, cantine : qui a rendu son papier', classe: true, eleve: false, sansEffacer: true },
   { id: 'biblio', famille: 'classe', disciplines: ['ecole'], icone: '', nom: 'Bibliothèque', info: 'Les livres prêtés et à rendre, élève par élève', classe: true, eleve: false, sansEffacer: true },
-  { id: 'minuteur', famille: 'temps', disciplines: ['ecole'], icone: '', nom: 'Minuteur visuel', info: 'Le temps qui reste, en grand disque qui se vide', sansEffacer: true },
+  { id: 'minuteur', famille: 'temps', disciplines: ['ecole', 'anglais'], icone: '', nom: 'Minuteur visuel', info: 'Le temps qui reste, en grand disque qui se vide', sansEffacer: true },
   { id: 'journee', famille: 'temps', disciplines: ['ecole'], icone: '', nom: 'Journée', info: 'Le déroulé de la journée au tableau, l’étape en cours en évidence', classe: true, sansEffacer: true },
-  { id: 'parole', famille: 'groupes', disciplines: ['ecole'], icone: '', nom: 'Tour de parole', info: 'Qui a déjà parlé : donner la parole à ceux qu’on entend moins', classe: true, eleve: false, sansEffacer: true },
-  { id: 'sonore', famille: 'groupes', disciplines: ['ecole'], icone: '', nom: 'Niveau sonore', info: 'Le bruit de la classe en jauge ; rien n’est enregistré', eleve: false, sansEffacer: true },
-  { id: 'consignes', famille: 'groupes', disciplines: ['ecole'], icone: '', nom: 'Consignes en grand', info: 'Seul, à deux, en silence… la façon de travailler, affichée', sansEffacer: true },
+  { id: 'parole', famille: 'groupes', disciplines: ['ecole', 'anglais'], icone: '', nom: 'Tour de parole', info: 'Qui a déjà parlé : donner la parole à ceux qu’on entend moins', classe: true, eleve: false, sansEffacer: true },
+  { id: 'sonore', famille: 'groupes', disciplines: ['ecole', 'anglais'], icone: '', nom: 'Niveau sonore', info: 'Le bruit de la classe en jauge ; rien n’est enregistré', eleve: false, sansEffacer: true },
+  { id: 'consignes', famille: 'groupes', disciplines: ['ecole', 'anglais'], icone: '', nom: 'Consignes en grand', info: 'Seul, à deux, en silence… la façon de travailler, affichée', sansEffacer: true },
 );
 // Dans chaque famille, les outils dans l'ordre voulu (Minuteur et Journée avant Ateliers). Équipes reste avant Tirage : l'ordre des outils de l'EPS ne change pas.
 {
@@ -34,6 +34,8 @@ const idCourt = () => Date.now().toString(36) + Math.random().toString(36).slice
 const classeFraiche = c => Donnees.get('classes', c.id) || c;
 const ecrireClasse = (c, champs) => { Donnees.ecrire('classes', { ...classeFraiche(c), ...champs }); rendreOutil(); };
 const elevesTries = c => [...elevesDe(c.id)].sort((a, b) => `${a.nom} ${a.prenom}`.localeCompare(`${b.nom} ${b.prenom}`, 'fr'));
+// Outils de la classe ouverts dans ce carnet (École, et l'anglais pour la parole, le son, le minuteur, les consignes).
+const outilsClasseOuverts = () => avecEcole() || OUTILS.some(o => o.disciplines?.includes('ecole') && outilDeLaDiscipline(o));
 const nomComplet = el => `${el.prenom || ''} ${el.nom || ''}`.trim();
 
 /* ---------- Minuteur visuel : un disque rouge qui se vide, lisible de loin ---------- */
@@ -86,8 +88,22 @@ const CONSIGNES_ECOLE = [
   { id: 'range', nom: 'On range', sous: 'Le matériel à sa place', icone: 'coche' },
   { id: 'coin', nom: 'Au coin regroupement', sous: 'On se retrouve ensemble', icone: 'ecole' },
 ];
-const etatConsignes = () => (etatOutils.consignes ??= { choix: 'seul', perso: [] });
-const toutesConsignes = () => [...CONSIGNES_ECOLE, ...etatConsignes().perso.map(t => ({ id: 'perso:' + t, nom: t, sous: '', icone: 'consignes', perso: true }))];
+// Anglais : les consignes de classe en anglais, avec leur traduction en petit.
+const CONSIGNES_ANGLAIS = [
+  { id: 'listen', nom: 'Listen!', sous: 'On écoute, sans écrire', icone: 'sonore' },
+  { id: 'repeat', nom: 'Repeat after me', sous: 'On répète à voix haute', icone: 'parole' },
+  { id: 'pair', nom: 'Pair work', sous: 'À deux, en anglais', icone: 'eleves' },
+  { id: 'group', nom: 'Group work', sous: 'En groupe, chacun participe', icone: 'groupes' },
+  { id: 'alone', nom: 'Work on your own', sous: 'Seul, sans parler', icone: 'eleve' },
+  { id: 'english', nom: 'English only, please!', sous: 'On parle anglais', icone: 'parole' },
+  { id: 'hand', nom: 'Raise your hand', sous: 'On lève la main pour parler', icone: 'doigt' },
+  { id: 'write', nom: 'Write it down', sous: 'On note dans le cahier', icone: 'cahier' },
+  { id: 'look', nom: 'Look at the board', sous: 'Les yeux vers le tableau', icone: 'regarder' },
+  { id: 'quiet', nom: 'Quiet, please', sous: 'On chuchote', icone: 'silence' },
+];
+const consignesDeBase = () => (profil().consignesAnglais ? CONSIGNES_ANGLAIS : CONSIGNES_ECOLE); // (discipline.js › consignesAnglais)
+const etatConsignes = () => (etatOutils.consignes ??= { choix: consignesDeBase()[0].id, perso: [] });
+const toutesConsignes = () => [...consignesDeBase(), ...etatConsignes().perso.map(t => ({ id: 'perso:' + t, nom: t, sous: '', icone: 'consignes', perso: true }))];
 function htmlConsignes() {
   const e = etatConsignes(), liste = toutesConsignes(), x = liste.find(k => k.id === e.choix) || liste[0];
   return `<div class="consigne-grand" aria-live="polite">${iconeEcole(x.icone)}<b>${esc(x.nom)}</b>${x.sous ? `<span>${esc(x.sous)}</span>` : ''}</div>
@@ -312,7 +328,7 @@ function ajouterTexte(selecteur, faire) {
 }
 document.addEventListener('click', e => {
   const b = e.target.closest?.('#vue button[data-ecl]');
-  if (!b || b.disabled || !avecEcole()) return;
+  if (!b || b.disabled || !outilsClasseOuverts()) return;
   const c = classeActive(), arg = b.dataset.arg;
   switch (b.dataset.ecl) {
     // Minuteur
@@ -387,7 +403,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
-  if (!t.closest?.('#vue') || !avecEcole()) return;
+  if (!t.closest?.('#vue') || !outilsClasseOuverts()) return;
   const c = classeActive();
   if (t.matches('[data-min-perso]')) { const n = Math.round(+t.value); if (n >= 1 && n <= 180) { Object.assign(etatMinuteur(), { duree: n * 60, debut: null, cumul: 0 }); rendreOutil(); } return; }
   if (t.matches('[data-biblio-eleve]')) { etatOutils.biblioEleve = t.value; sauverOutils(); return; }
@@ -404,7 +420,7 @@ document.addEventListener('input', e => {
 });
 // Entrée dans un champ de texte : comme le bouton à côté.
 document.addEventListener('keydown', e => {
-  if (e.key !== 'Enter' || !avecEcole()) return;
+  if (e.key !== 'Enter' || !outilsClasseOuverts()) return;
   const t = e.target, cible = { consigneTexte: 'consigne-ajout', metierTexte: 'metier-ajout', couponTexte: 'coupon-ajout', biblioTitre: 'biblio-preter' };
   const k = Object.keys(cible).find(x => t.dataset?.[x] !== undefined);
   if (k && t.closest('#vue')) { e.preventDefault(); $(`#vue [data-ecl="${cible[k]}"]`)?.click(); }
@@ -420,3 +436,10 @@ function remplirOutilsClasseExemple(c) {
   const prets = titres.map((titre, i) => ({ id: idCourt() + i, eleve: eleves[(i * 3) % eleves.length].id, titre, date: decalerJour(auj, -[3, 9, 25, 30, 12][i]), rendu: i === 4 ? decalerJour(auj, -1) : '' }));
   Donnees.ecrire('classes', { ...classeFraiche(c), metiers, coupons: [{ id: idCourt(), titre: 'Autorisation sortie au musée', date: decalerJour(auj, -4), rendus }], prets });
 }
+
+// Prise de parole (hors École) : « Vers une séance » range le nombre de prises de parole du jour dans une séance de la classe.
+TRANSFERTS.parole = c => {
+  const e = etatParole(c), absents = absentsDuJour(c), presents = elevesDe(c.id).filter(el => !absents.includes(el.id));
+  if (!Object.values(e.n).some(n => n > 0)) throw new Error('Personne n’a encore pris la parole aujourd’hui.');
+  return { titre: 'Prise de parole', apsa: '', colonnes: [{ nom: 'Prises de parole', type: 'nombre', valeurs: Object.fromEntries(presents.map(el => [el.id, String(e.n[el.id] || 0)])) }] };
+};

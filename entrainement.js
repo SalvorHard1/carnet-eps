@@ -1046,7 +1046,7 @@ function htmlFiche(el, apsa, seances) {
   const lignes = [...etapes.map(x => x.d), ...autres].filter(d => d.ind.type !== 'texte' && d.valeurs.length);
   const evolutions = lignes.map(evolutionDonnee);
   const nb = k => evolutions.filter(x => x === k).length;
-  const retards = seances.filter(s => !statutEnt(s.id, el.id) && Donnees.note(s.id, el.id, 'presence') === 'Retard').length;
+  const retards = seances.filter(s => statutEnt(s.id, el.id) !== 'ABS' && Donnees.note(s.id, el.id, 'presence') === 'Retard').length;
 
   // Priorités : règles simples, dans cet ordre (une seule ligne par donnée).
   const priorites = new Map(); // clé de la donnée → { texte, baisse }
