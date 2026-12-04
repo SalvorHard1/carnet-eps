@@ -294,6 +294,11 @@ function htmlEntrainement(c) {
     `<span class="chip-act act-${x.k}">${esc(x.nom || 'Sans nom')} <small>${x.n}</small></span>`).join('')}</div>` : '';
   // Largeur de chaque colonne selon ce qui y est écrit (un « 14 » ne prend pas la place d'une phrase).
   const tailles = new Map(seances.flatMap(s => s.indicateurs.map(ind => [s.id + '|' + ind.id, tailleColonne(s, ind, eleves)])));
+  // Groupement choisi (bouton « Groupes ») : élèves rangés groupe par groupe, une ligne d'espace avant chaque groupe.
+  const sections = sectionsGroupes(c, eleves), ordre = sections ? sections.flatMap(s => s.eleves) : eleves;
+  const nbColonnes = seances.reduce((n, s) => n + s.indicateurs.length, 0) + (suivi ? 2 : 0);
+  const debutsGroupes = new Map();
+  (sections || []).reduce((i, s) => { debutsGroupes.set(i, ligneGroupe(s, nbColonnes)); return i + s.eleves.length; }, 0);
   return `
     <div class="outils">
       <h2>${esc(c.nom)}</h2>
@@ -313,7 +318,7 @@ function htmlEntrainement(c) {
       <table class="grille grille-ent">
         <colgroup><col>${seances.map(s => `<col span="${s.indicateurs.length}" class="col-act${classeAct(s)}">`).join('')}${suivi ? '<col span="2">' : ''}</colgroup>
         <thead><tr>
-          <th class="col-nom" rowspan="2">Élève${champRechercheGrille()}</th>
+          <th class="col-nom" rowspan="2">Élève${champRechercheGrille()}${boutonGroupes(c)}</th>
           ${seances.map(s => `
             <th class="col-eval${classeAct(s)}" data-seance-entete="${s.id}" colspan="${s.indicateurs.length}" title="Modifier la séance">
               ${s.ca ? `<span class="chip-ca ca-${s.ca}">${s.ca}</span>` : ''}
@@ -328,9 +333,9 @@ function htmlEntrainement(c) {
           ${seances.map(s => s.indicateurs.map(ind => `<th class="sous-comp${classeAct(s)}" title="${esc(titreIndic(ind))}">${esc(nomCourtIndic(ind))}</th>`).join('')).join('')}
         </tr></thead>
         <tbody>
-          ${eleves.map((el, i) => {
+          ${ordre.map((el, i) => {
             let col = 0;
-            return `<tr>
+            return (debutsGroupes.get(i) || '') + `<tr>
               ${celluleNom(el, i)}
               ${seances.map(s => {
                 const statut = statutEnt(s.id, el.id);

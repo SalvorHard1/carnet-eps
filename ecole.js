@@ -269,6 +269,7 @@ const TRACES_ECOLE = {
   podium: '<path d="M8.5 20.5V10h7v10.5M2.5 20.5V14h6M15.5 16.5h6v4M1.5 20.5h21M12 4v3"/>',
   gant: '<path d="M7 20.5h9.5v-4l2.5-3V8.5A4.5 4.5 0 0 0 14.5 4h-4A4.5 4.5 0 0 0 6 8.5v3a2 2 0 0 0 2 2h3.5"/><path d="M7 16.5h9.5"/>',
   ballon: '<circle cx="12" cy="12" r="9"/><path d="M12 3c-2.5 3-2.5 6 0 9s6 3.5 8.5 2.5M12 12c-3 1.5-6.5 1-8.6-1.5M12 12c2.5-3 6-4 8.4-2.7"/>',
+  raquette: '<circle cx="9.5" cy="9.5" r="6.5"/><path d="m13.6 14.8 4.5 4.5a1.5 1.5 0 0 0 2.1-2.1l-4.5-4.5"/><circle cx="19" cy="5" r="1.6"/>',
   microscope: '<path d="M4.5 20.5h15M8 17.5h8M12 17.5v-2.5M9 3.5l3.8 1.4-2.6 7.1-3.8-1.4z"/><path d="M14.3 9.2a5 5 0 0 1 .7 8.3"/>',
   fiole: '<path d="M9 3h6M10 3v6l-5.2 9.2A1.9 1.9 0 0 0 6.5 21h11a1.9 1.9 0 0 0 1.7-2.8L14 9V3"/><path d="M7.2 15h9.6"/>',
   // (Derniers émojis de toutes les disciplines : v1.29.0)
@@ -323,7 +324,7 @@ for (const n of ['metiers', 'coupons', 'biblio', 'minuteur', 'journee', 'parole'
 // Autres disciplines (EPS, SVT, PC) : même jeu d'icônes au trait, d'une seule couleur (celle de la famille de l'outil).
 // Un outil absent de la liste garde son émoji.
 const ICONES_OUTILS = { ...ICONES_OUTILS_ECOLE, tableau: 'consignes', video: 'camera', combine: 'medaille', natation: 'natation',
-  asns: 'podium', boxe: 'gant', volley: 'ballon', ece: 'microscope', ecepc: 'microscope', schema: 'modifier', gestes: 'fiole',
+  asns: 'podium', boxe: 'gant', volley: 'ballon', differencier: 'raquette', ece: 'microscope', ecepc: 'microscope', schema: 'modifier', gestes: 'fiole',
   resultats: 'bilan', securite: 'alerte', binomes: 'eleves', tp: 'notes' };
 const iconeOutil = o => {
   if (!avecEcole()) { const nom = ICONES_OUTILS[o.id]; return nom && TRACES_ECOLE[nom] ? iconeEcole(nom) : o.icone; }
@@ -348,7 +349,7 @@ const EMOJIS_ECOLE = { '🧭': 'boussole', '🏫': 'ecole', '🧰': 'outils', '�
   '❓': 'aide', 'ℹ': 'aide', '🛟': 'aide', '🆘': 'aide', '📎': 'lien',
   // (Toutes les disciplines, v1.28.0 : sports, labo, gestes. « - » : l'émoji est seulement retiré ;
   //  « pastille-… » : une pastille de couleur dessinée en CSS, car la couleur porte le sens.)
-  '🏐': 'ballon', '⚽': 'ballon', '🏸': 'volant', '🏊': 'natation', '🥊': 'gant', '👊': 'gant', '🏃': 'tours', '🏁': 'tours',
+  '🏐': 'ballon', '🏓': 'raquette', '⚽': 'ballon', '🏸': 'volant', '🏊': 'natation', '🥊': 'gant', '👊': 'gant', '🏃': 'tours', '🏁': 'tours',
   '🚦': 'tours', '🔬': 'microscope', '🦠': 'microscope', '🧪': 'fiole', '⚗': 'fiole', '🧾': 'notes', '👆': 'doigt', '👉': 'suivant',
   '👍': 'pouceHaut', '👎': 'pouceBas', '✋': 'deplacer', '🧹': 'gomme', '🧽': 'gomme', '🗣': 'parole', '📐': 'regle', '👕': 'tenue',
   '🎽': 'tenue', '🥼': 'tenue', '🧠': 'ampoule', '📽': 'camera', '🎥': 'camera', '🧑': 'eleve', '🙋': 'eleve', '👫': 'eleves',

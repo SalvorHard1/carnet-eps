@@ -288,7 +288,7 @@ function htmlReglageNotes(n) {
         <input type="number" name="s${d}" min="0" max="20" step="any" required value="${n.seuils[i]}"></label>`).join('')}
       <span class="aide">sur 20 — en dessous : <span class="niveau n1">1</span></span>
     </div>
-    <p class="aide">Chaque classe garde ensuite son propre réglage (⚙ Note → degré dans l’onglet Notes).</p>
+    <p class="aide">Chaque classe garde ensuite son propre réglage (onglet Notes › ⚙ Préférences › Note → degré).</p>
     </div>
     <h4>Barre de saisie rapide</h4>
     <p class="aide">Coche les boutons à afficher ; tu peux les renommer (ex. « Autre » → « ${ecole ? 'Sortie' : 'Natation'} »). Les lettres (${Object.entries(LETTRES_CODES).filter(([c]) => (!['DISP', 'BLE'].includes(c) || codeDeLaDiscipline(c)) && !codeCache(c)).map(([c, l]) => `<b>${l}</b> ${CODES_SAISIE[c].toLowerCase()}`).join(', ')}) marchent toujours au clavier.</p>

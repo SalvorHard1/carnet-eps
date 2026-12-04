@@ -7,7 +7,7 @@
 
 const APPUI_DEGRE = 300; // ms
 const SEUIL_BOUGE_DEGRE = 10; // px
-const CASES_DEGRE = '#vue [data-niveau], #vue [data-degre-bareme], #vue [data-niveau-ent]:not([data-medaille])';
+const CASES_DEGRE = '#vue [data-niveau], #vue [data-degre-bareme], #vue [data-niveau-ent]:not([data-medaille]), #vue [data-degre-diff]';
 const STATUTS_APPUI = ['DISP', 'ABS', 'MAL', 'BLE']; // dans l'ordre affiché, sous la case
 
 let appuiDegre = null;     // { bouton, pointeur, x0, y0, minuteur, ouvert, glisse, bouge }
@@ -16,13 +16,15 @@ let toucherFermeDegre = false; // le toucher qui ferme les degrés ne doit rien 
 
 // Même chemin que les touches 1 à 4 du clavier, selon la sorte de case.
 function poserDegre(bouton, valeur) {
-  if (bouton.dataset.degreBareme !== undefined) lancer(() => saisieBoutonBareme(bouton, valeur));
+  if (bouton.dataset.degreDiff !== undefined) poserDegreDiff(bouton, valeur); // (Situations différenciées)
+  else if (bouton.dataset.degreBareme !== undefined) lancer(() => saisieBoutonBareme(bouton, valeur));
   else if (bouton.dataset.niveauEnt !== undefined) changerEchelleEnt(bouton, valeur);
   else changerNiveau(bouton, valeur);
 }
 
 // Statut (ABS, DISP…) ou case vidée : même chemin que la barre de codes, selon la sorte de case.
 function poserStatutAppui(bouton, code) {
+  if (bouton.dataset.degreDiff !== undefined) return poserDegreDiff(bouton, ''); // (Situations différenciées : seulement « Vide »)
   if (bouton.dataset.niveauEnt !== undefined) return appliquerStatutEnt(bouton, code); // Leçons : la séance ou cette case
   lancer(() => poserCodeCaseNotes(bouton, code)); // Notes : toute l'évaluation
 }
@@ -60,6 +62,9 @@ function afficherDegres(bouton) {
     o.classList.toggle('actuel', actuel !== '' && o.dataset.degreChoisi === actuel);
   });
   p.querySelectorAll('[data-statut-choisi]').forEach(o => o.classList.toggle('actuel', statut !== '' && o.dataset.statutChoisi === statut));
+  // Situations différenciées : pas d'absent ni de dispensé ici, seulement « Vide » (retour à ce que disent les notes).
+  const diff = bouton.dataset.degreDiff !== undefined;
+  p.querySelectorAll('[data-statut-choisi]').forEach(o => { o.hidden = diff && o.dataset.statutChoisi !== ''; });
   p.hidden = false;
   bouton.classList.add('degre-appuye');
   // Degrés au-dessus de la case, statuts en dessous (on glisse vers le bas) ; toujours dans l'écran.

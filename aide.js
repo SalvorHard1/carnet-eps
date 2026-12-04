@@ -138,7 +138,12 @@ const ETAPES_ELEVES = {
 const fenetreSeance = fenetreAvec('.liste-indic');
 const fenetreFicheLecons = fenetreAvec('[data-fiche-onglets]');
 const fenetreExcelLecons = fenetreAvec('[data-fichier-excel]');
-const zoneSeance = (sel, texte) => etapeZone(fenetreSeance, sel, texte);
+// Onglet Notes : « ⇅ Importer / exporter » (hors École), puis la carte « Importer mes notes » ; en École, le bouton direct.
+const ETAPES_IMPORT_NOTES = [
+  etapeBouton('#vue [data-action="echanges-notes"], #vue [data-action="excel-notes"], #vue .menu-plus-notes:not([open]) > summary', 'Touche « ⇅ Importer / exporter ».',
+    () => !!document.querySelector('dialog.modale-echanges[open]') || !!fenetreExcelLecons()),
+  etapeBouton('.modale-echanges [data-echange="importer"]', 'Touche « Importer mes notes », puis choisis le relevé : la fenêtre montre la vérification des moyennes avant de valider.', () => !!fenetreExcelLecons()),
+];const zoneSeance = (sel, texte) => etapeZone(fenetreSeance, sel, texte);
 const ETAPES_LECONS = {
   onglet: etapeOnglet('entrainement', () => mot('lecons'), 'suivi'),
   classe: { ...ETAPES_HUGO.classe, fait: () => !!document.querySelector('#vue [data-action="ajout-seance"], #vue [data-action="vue-eleves"]') || !!fenetreSeance() },
@@ -859,13 +864,14 @@ function rubriquesAideBase() {
                 '⚠ Vidéo-delay : <b>rien n’est enregistré</b>, les images restent en mémoire quelques secondes puis sont effacées. Un élève qui ne veut pas être filmé est respecté (caméra coupée d’un toucher).'],
             },
             {
-              id: 'apsa', titre: 'Outils d’APSA (combiné, natation, ASNS, boxe, volley)', puces: true,
+              id: 'apsa', titre: 'Outils d’APSA (combiné, natation, ASNS, boxe, volley, tennis de table)', puces: true,
               reponse: ['<b>🏅 Combiné athlétique</b> : épreuves, barème ou classement, vagues de départ par niveau.',
                 '<b>🏊 Natation</b> : couloirs, cycles de bras, amplitude, fréquence, indice de nage.',
                 '<b>🥇 ASNS</b> : une étape du savoir-nager, un barème bronze / argent / or, les élèves passent tour à tour.',
                 '<b>🥊 Boxe française</b> : assauts, reprises, touches, arbitre et juge, rotation des rôles.',
                 '<b>🏐 Volley-ball</b> : touche un joueur puis le geste réussi ou raté ; % de réussite par joueur et par geste, progression par séance. Un élève observateur peut tenir la tablette.',
-                '<b>🧩 Ateliers et 🎯 fiche élève</b> (dans l’outil Volley-ball) : à partir de 5 essais, l’appli réunit les élèves par geste à travailler et propose une situation avec son schéma. « Match par équipe » donne une règle de jeu à chaque équipe ; le bilan d’un atelier propose le niveau suivant ; « ➕ Ma fiche » ajoute tes situations. Tu peux déplacer un élève, changer le niveau et corriger les fiches (✎). « Un seul atelier » prépare une séance pour toute la classe sur le point le plus fragile.'],
+                '<b>🧩 Ateliers et 🎯 fiche élève</b> (dans l’outil Volley-ball) : à partir de 5 essais, l’appli réunit les élèves par geste à travailler et propose une situation avec son schéma. « Match par équipe » donne une règle de jeu à chaque équipe ; le bilan d’un atelier propose le niveau suivant ; « ➕ Ma fiche » ajoute tes situations. Tu peux déplacer un élève, changer le niveau et corriger les fiches (✎). « Un seul atelier » prépare une séance pour toute la classe sur le point le plus fragile.',
+                '<b>🏓 Situations différenciées</b> (famille Différenciation, tennis de table) : 📋 Degrés montre le degré (1 à 4) de chaque élève par thème, lu dans tes évaluations de l’activité (note, parties du barème, degrés) ; touche une case pour le corriger. « 🖨 Fiches pour les tables » fait un PDF avec une fiche consigne par table. 🧩 Groupes propose des groupes par besoin, un même thème en 3 versions, ou des matchs à thème, avec une situation pour chaque groupe. 🎯 Fiche élève donne le défi de chacun. « 🔎 Comment l’appli décide » explique chaque règle.'],
             },
           ] : [
             // (Outils de la famille Sciences : chaque question seulement si l'outil existe dans cette discipline.)
@@ -1156,10 +1162,10 @@ function rubriquesAideBase() {
             id: 'importer-notes', titre: 'Importer mes notes d’École Directe (ou de Pronote)',
             intro: 'Pour reprendre dans le carnet les notes déjà saisies dans École Directe ou Pronote.',
             reponse: ['Dans École Directe, exporte le <b>relevé de notes</b> de la classe en Excel : le <b>« Relevé »</b> (toutes les notes) ou un <b>« Trimestre »</b> (les notes du trimestre). Dans Pronote : le relevé de notes (.xlsx ou .csv).',
-              'Dans l’onglet <b>Notes</b>, choisis la classe (ou le groupe), puis touche <b>« 📥 Importer mes notes »</b> et choisis le fichier.',
+              'Dans l’onglet <b>Notes</b>, choisis la classe (ou le groupe), puis touche <b>« ⇅ Importer / exporter »</b> › <b>« Importer mes notes »</b> et choisis le fichier.',
               'Relis ce que l’appli a compris (élèves reconnus, vérification des moyennes), puis touche <b>« Importer »</b>.'],
             guide: [ETAPES_HUGO.ongletNotes, ETAPES_HUGO.classe,
-              etapeBouton('#vue [data-action="excel-notes"], #vue .menu-plus-notes:not([open]) > summary', 'Touche « 📥 Importer mes notes ».', () => !!fenetreExcelLecons()),
+              ...ETAPES_IMPORT_NOTES,
               etapeZone(fenetreExcelLecons, '.bloc-excel', 'Choisis le relevé exporté d’École Directe ou de Pronote. Tu verras la vérification des moyennes avant de valider.')],
           },
           {
@@ -1172,7 +1178,7 @@ function rubriquesAideBase() {
               '<b>Relevé ou trimestre</b> : l’appli dit lequel elle a lu. Pour un trimestre, elle prévient si des évaluations tombent hors de ce trimestre dans le carnet (dates des périodes dans ⚙ Réglages).',
               'Les évaluations <b>déjà dans le carnet</b> ne sont pas recopiées : tu peux réimporter le relevé en cours d’année, seules les nouvelles sont ajoutées. Une case vide ne supprime rien.'],
             guide: [ETAPES_HUGO.ongletNotes, ETAPES_HUGO.classe,
-              etapeBouton('#vue [data-action="excel-notes"], #vue .menu-plus-notes:not([open]) > summary', 'Touche « 📥 Importer mes notes », puis choisis le relevé : la fenêtre montre la vérification des moyennes avant de valider.', () => !!fenetreExcelLecons())],
+              ...ETAPES_IMPORT_NOTES],
           },
           {
             id: 'modifier', titre: 'Modifier ou supprimer une évaluation',
@@ -1214,7 +1220,7 @@ function rubriquesAideBase() {
             {
               id: 'sources', titre: 'À partir de quoi ? Rubrique par rubrique', puces: true,
               intro: 'Seulement les évaluations et les séances de la période choisie (T1, T2… ou toute l’année).',
-              reponse: [`<b>${esc(rubriqueAppr('moteur').nom)}</b> (les résultats) : la <b>moyenne</b> de la période, comparée aux seuils <b>« ⚙ Note → degré »</b> de la classe (onglet Notes, ex. 10 / 14 / 18 : sous 10 = 1, dès 10 = 2, dès 14 = 3, dès 18 = 4). Puis la <b>place dans la classe</b> corrige : 0,5 point sous la moyenne de la classe → jamais 4 ; 1,5 point sous → 2 au plus ; 2 points au-dessus et dans le premier tiers → un cran de plus. Sans note : les degrés des compétences de ce type.`,
+              reponse: [`<b>${esc(rubriqueAppr('moteur').nom)}</b> (les résultats) : la <b>moyenne</b> de la période, comparée aux seuils <b>« ⚙ Préférences › Note → degré »</b> de la classe (onglet Notes, ex. 10 / 14 / 18 : sous 10 = 1, dès 10 = 2, dès 14 = 3, dès 18 = 4). Puis la <b>place dans la classe</b> corrige : 0,5 point sous la moyenne de la classe → jamais 4 ; 1,5 point sous → 2 au plus ; 2 points au-dessus et dans le premier tiers → un cran de plus. Sans note : les degrés des compétences de ce type.`,
                 '<b>Compétences</b> : la moyenne des <b>derniers degrés</b> de chaque compétence (évaluations, et échelles 1 à 4 des séances) : dès 3,5 = 4 ; dès 2,75 = 3 ; dès 2 = 2 ; sinon 1.',
                 `<b>${esc(rubriqueAppr('methodo').nom)}</b> : les degrés des compétences et des données dont le nom parle de ${eps ? 'rôle, arbitrage, juge, échauffement, sécurité, organisation, projet' : 'démarche, protocole, hypothèse, manipulation, sécurité, organisation'}… (même calcul que les compétences).`,
                 `<b>Attitude</b> : le critère « engagement / investissement » s’il est relevé (sinon 3), la <b>présence aux ${lecons}</b> (3 absences, ou 2 avec moins de 80 % de présence → 2 au plus), les <b>travaux non rendus</b> et les <b>mots-clés</b> de tes observations. Être ${motifsSante()} ne baisse jamais ce niveau.`,
@@ -1266,7 +1272,7 @@ function rubriquesAideBase() {
                 '<b>Style</b> : des phrases (« Léa s’investit… ») ou télégraphique (« Investissement sérieux. »).',
                 '<b>Appréciations anonymes</b> (bouton coloré en haut, pour Parcoursup) : plus aucun prénom, « L’élève réalise… Elle… Cette élève doit… ». Les textes réécrits à la main perdent aussi le prénom. Pense à le désactiver pour le bulletin.',
                 '<b>Longueur max.</b> : la limite de caractères de ton bulletin (ex. 300) ; le compteur passe en rouge si ton texte la dépasse.',
-                'Pour un seul élève : touche ses pastilles (niveaux), 🎲, ou réécris le texte. Pour les résultats de toute la classe : règle les seuils <b>« ⚙ Note → degré »</b> dans l’onglet Notes.'],
+                'Pour un seul élève : touche ses pastilles (niveaux), 🎲, ou réécris le texte. Pour les résultats de toute la classe : règle les seuils <b>« ⚙ Préférences › Note → degré »</b> dans l’onglet Notes.'],
               guide: [ETAPES_HUGO.ongletNotes, ETAPES_HUGO.classe, ETAPE_OUVRIR_APPR,
                 etapeZone(fenetreAppr, 'details.reglages-appr > summary', 'Touche ici pour ouvrir les réglages : rubriques, ton, style, longueur.')],
             },

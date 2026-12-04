@@ -123,9 +123,10 @@ const QUESTIONS_ECOLE = () => ({
     },
     {
       id: 'periodes-ecole', titre: 'Trimestres, semestres ou 5 périodes',
-      reponse: ['Dans l’onglet <b>Notes</b> (ou le livret), touche le petit bouton à curseurs à côté de la période.', 'Choisis le <b>découpage</b> et ses dates, puis <b>« Enregistrer »</b>. Il vaut pour toutes les classes du carnet.'],
-      guide: [ETAPES_HUGO.ongletNotes, etapeClasseEcole('#vue [data-action="periodes"], #vue [data-action="vue-eleves"]'),
-        etapeBouton('#vue [data-action="periodes"]', 'Touche le petit bouton à curseurs à côté de la période.', () => !!fenetrePeriodes(), 'Ajoute d’abord des élèves à cette classe.'),
+      reponse: ['Dans l’onglet <b>Notes</b>, touche <b>« Préférences »</b> puis <b>« Régler les trimestres / semestres »</b>.', 'Choisis le <b>découpage</b> et ses dates, puis <b>« Enregistrer »</b>. Il vaut pour toutes les classes du carnet.'],
+      guide: [ETAPES_HUGO.ongletNotes, etapeClasseEcole('#vue [data-preferences-notes], #vue [data-action="periodes"], #vue [data-action="vue-eleves"]'),
+        etapeBouton('#vue [data-preferences-notes], #vue [data-action="periodes"]', 'Touche « Préférences ».', () => !!document.querySelector('dialog.modale-preferences[open]') || !!fenetrePeriodes(), 'Ajoute d’abord des élèves à cette classe.'),
+        etapeBouton('.modale-preferences [data-pref="periodes"]', 'Touche « Régler les trimestres / semestres ».', () => !!fenetrePeriodes()),
         etapeZone(fenetrePeriodes, '[name="type"]', 'Trimestres, semestres ou 5 périodes.'),
         etapeValider(fenetrePeriodes)],
     },

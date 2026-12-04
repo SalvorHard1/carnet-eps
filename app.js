@@ -1,5 +1,5 @@
 'use strict';
-const VERSION_APP = '1.85.1'; // garder identique à VERSION dans sw.js
+const VERSION_APP = '1.96.0'; // garder identique à VERSION dans sw.js
 
 const $ = (s, racine = document) => racine.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1020,6 +1020,75 @@ document.addEventListener('click', e => {
   });
 });
 
+/* ---------- ⚙ Préférences de l'onglet Notes (hors École) ----------
+   Un seul bouton regroupe la période affichée, le réglage des trimestres / semestres et la correspondance note → degré.
+   Le bouton rappelle la période affichée (elle cache des évaluations : il faut la voir sans ouvrir la fenêtre). */
+function boutonPreferencesNotes(vue, periodes) {
+  const p = periodes.find(x => x.id === vue);
+  return `<button type="button" class="btn-preferences${p ? ' filtre' : ''}" data-preferences-notes
+    title="Période affichée, trimestres / semestres${avecEcole() ? '' : ', note → degré'}">${pictoEcole('reglages', '⚙')} Préférences
+    <span class="aide">${p ? esc(p.code) : 'Toute l’année'}</span></button>`;
+}
+
+function preferencesNotes() {
+  const c = classeActive();
+  if (!c) return;
+  const periodes = periodesAnnee(), vue = periodeAffichee();
+  const corps = `
+    <label class="pref-ligne">Période affichée
+      <select data-pref-periode>
+        <option value="annee">Toute l’année</option>
+        ${periodes.map(p => `<option value="${p.id}" ${p.id === vue ? 'selected' : ''}>${p.code} (${esc(p.texte)})</option>`).join('')}
+      </select></label>
+    <div class="pref-boutons">
+      <button type="button" data-pref="periodes">${pictoEcole('reglages', '⚙')} Régler les trimestres / semestres</button>
+      ${avecEcole() ? '' : `<button type="button" data-pref="note-degre" title="Correspondance note → degré de maîtrise pour cette classe">${pictoEcole('reglages', '⚙')} Note → degré
+        <span class="aide">(${seuilsClasse(c).map(fmt).join(' / ')})</span></button>`}
+    </div>`;
+  const { d } = ouvrirModale('Préférences', corps, '<span class="espace"></span><button type="button" data-fermer>Fermer</button>', 'modale-preferences');
+  // Période : la grille change derrière la fenêtre, qui reste ouverte.
+  d.addEventListener('change', e => {
+    if (!e.target.matches('[data-pref-periode]')) return;
+    ui.periode = e.target.value;
+    memoriserUi();
+    rendreVue();
+  });
+  d.addEventListener('click', e => {
+    const b = e.target.closest('[data-pref]');
+    if (!b) return;
+    d.fermer();
+    lancer(b.dataset.pref === 'periodes' ? editerPeriodes : () => editerClasse(c.id));
+  });
+}
+document.addEventListener('click', e => {
+  if (e.target.closest?.('[data-preferences-notes]')) preferencesNotes();
+});
+
+/* ---------- ⇅ Importer / exporter (onglet Notes, hors École) ----------
+   Un seul bouton : la fenêtre présente les deux sens en deux grandes cartes ; un choix ouvre la fenêtre habituelle,
+   qui ramène à la grille des notes une fois fermée. */
+async function echangesNotes() {
+  const carte = (choix, icone, titre, texte) => `<button type="button" class="carte-echange" data-echange="${choix}">
+      <span class="carte-echange-icone" aria-hidden="true">${icone}</span>
+      <span class="carte-echange-texte"><b>${titre}</b><span>${texte}</span></span></button>`;
+  const corps = `<p class="aide">Que veux-tu faire avec tes notes ?</p>
+    <div class="cartes-echange">
+      ${carte('importer', pictoEcole('telecharger', '📥'), 'Importer mes notes',
+        'Récupère tes notes depuis <b>École Directe</b> ou <b>Pronote</b> (fichier Excel, CSV ou texte). Tu peux aussi exporter le carnet en Excel.')}
+      ${carte('reporter', '📋', 'Reporter mes notes sur École Directe',
+        'Copie les notes d’une évaluation pour les coller dans École Directe avec l’extension Passerelle. Rien n’est envoyé par l’appli.')}
+    </div>`;
+  const { d, resultat } = ouvrirModale('Importer / exporter', corps, '<span class="espace"></span><button type="button" data-fermer>Annuler</button>', 'modale-echanges');
+  let choix = '';
+  d.addEventListener('click', e => {
+    const b = e.target.closest('[data-echange]');
+    if (b) { choix = b.dataset.echange; d.fermer(); }
+  });
+  await resultat;
+  if (choix === 'importer') return echangeExcelNotes();
+  if (choix === 'reporter') return versEcoleDirecte();
+}
+
 // (capture : passe avant l'ouverture de l'évaluation quand on touche son titre)
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-tri-notes]');
@@ -1052,28 +1121,28 @@ function htmlNotes(c) {
   }
   // Largeur de chaque colonne de notes selon ce qui y est écrit (« 12 », « 15,5 », « ABS »…).
   const taillesNotes = new Map(evals.map(e => [e.id, Math.min(12, Math.max(4, ...eleves.map(el => affichage(Donnees.note(e.id, el.id)).length)) + 1)]));
+  // Groupement choisi (bouton « Groupes », groupes.js) : élèves rangés groupe par groupe (le tri par colonne joue dans chaque groupe).
+  const sectionsGrp = sectionsGroupes(c, eleves), ordreGrp = sectionsGrp ? sectionsGrp.flatMap(s => s.eleves) : eleves;
+  const nbColGrp = evals.reduce((n, e) => n + partiesEval(e).length + (sansNoteEval(e) ? 0 : 1) + competencesEval(e).length, 0) + colsMoy.length;
+  const debutsGrp = new Map();
+  (sectionsGrp || []).reduce((i, s) => { debutsGrp.set(i, ligneGroupe(s, nbColGrp)); return i + s.eleves.length; }, 0);
   // Boutons secondaires : en ligne sur un grand écran ; sur téléphone, rangés dans « Plus » pour que la grille remonte.
   // (Mêmes boutons écrits deux fois : les data-action suffisent, l'aide prend le premier visible.)
-  const actionsNotes = `<button data-action="excel-notes" title="Import de toutes ses notes d’École Directe ou de Pronote (l’export Excel des notes est aussi ici)">${pictoEcole('telecharger', '📥')} Importer mes notes</button>
-      ${avecEcole() ? '' : '<button data-action="vers-ecole-directe" title="Copier les notes d’une évaluation pour les coller dans École Directe">📋 Reporter mes notes sur École Directe</button>'}
+  // (hors École : importer et reporter sur École Directe sont réunis dans un seul bouton, voir echangesNotes)
+  const actionsNotes = `${avecEcole() ? `<button data-action="excel-notes" title="Import de toutes ses notes d’École Directe ou de Pronote (l’export Excel des notes est aussi ici)">${pictoEcole('telecharger', '📥')} Importer mes notes</button>`
+      : '<button data-action="echanges-notes" title="Importer mes notes depuis École Directe ou Pronote, ou les reporter sur École Directe">⇅ Importer / exporter</button>'}
       ${avecEcole() ? htmlBoutonsEcole(c) : `<button data-action="appreciations" title="Appréciations du trimestre proposées par l’appli, d’après les notes et les ${motMin('lecons')}">✍ Appréciations</button>
-      <button data-action="bilan-pp" title="Feuille à remettre au professeur principal quand tu ne peux pas aller au conseil de classe">${iconeEcole('bilanPP')} Bilan pour le PP</button>`}${typeof htmlBoutonsBilansSvt === 'function' ? htmlBoutonsBilansSvt(c) : ''}`;
-  const noteDegre = sansNotes || avecEcole() ? '' : `<button data-modif-classe="${c.id}" title="Régler la correspondance note → degré de maîtrise pour cette classe">${pictoEcole('reglages', '⚙')} Note → degré
-        <span class="aide">(${seuilsClasse(c).map(fmt).join(' / ')})</span></button>`;
+      <button data-action="bilan-pp" title="Feuille à remettre au professeur principal quand tu ne peux pas aller au conseil de classe">${iconeEcole('bilanPP')} Bilan pour le PP</button>
+      `}<button data-action="statistiques" title="Graphiques de la classe : répartition, évolution, compétences, progression, projet de classe, comparaison avec les classes du même niveau">📊 Statistiques</button>${typeof htmlBoutonsBilansSvt === 'function' ? htmlBoutonsBilansSvt(c) : ''}`;
   return `
     <div class="outils">
       <h2>${esc(c.nom)}</h2>
       <button class="primaire" data-action="ajout-eval">+ Évaluation</button>
       <span class="actions-larges">${actionsNotes}</span>
       <details class="menu-plus-notes"><summary class="bouton" aria-label="Plus d’actions">${iconeEcole('menu')}Plus</summary>
-        <div class="menu-plus-liste">${actionsNotes}${noteDegre}</div></details>
-      <label class="choix-tri">Période
-        <select data-periode>
-          <option value="annee">Toute l’année</option>
-          ${periodes.map(p => `<option value="${p.id}" ${p.id === vue ? 'selected' : ''}>${p.code} (${esc(p.texte)})</option>`).join('')}
-        </select></label>
-      <button class="icone-petit" data-action="periodes" title="Régler les trimestres / semestres" aria-label="Régler les périodes">${pictoEcole('reglages', '⚙')}</button>
-      ${sansNotes ? '' : `${noteDegre ? `<span class="actions-larges">${noteDegre}</span>` : ''}
+        <div class="menu-plus-liste">${actionsNotes}</div></details>
+      ${boutonPreferencesNotes(vue, periodes)}
+      ${sansNotes ? '' : `
       <span class="aide aide-saisie">Saisie : note, ou ${aideCodes()} — Entrée = élève suivant</span>`}
       ${avecEcole() ? htmlBoutonReglagesNotesEcole(c) : ''}
     </div>
@@ -1088,7 +1157,7 @@ function htmlNotes(c) {
     <div class="grille-scroll">
       <table class="grille grille-notes">
         <thead><tr>
-          <th class="col-nom" rowspan="2">Élève${champRechercheGrille()}</th>
+          <th class="col-nom" rowspan="2">Élève${champRechercheGrille()}${boutonGroupes(c)}</th>
           ${evals.map(e => {
             const comp = resumeCompetences(e);
             const nb = nbSousColonnes(e);
@@ -1113,9 +1182,9 @@ function htmlNotes(c) {
             ${competencesEval(e).map(a => `<th class="sous-comp${classeCa(e)}" title="${esc(a.code + ' : ' + a.texte)}">${esc(a.code)}${flechesTri(`comp|${e.id}|${a.id}`)}</th>`).join('')}`).join('')}
         </tr></thead>
         <tbody>
-          ${eleves.map((el, i) => {
+          ${ordreGrp.map((el, i) => {
             let col = 0;
-            return `<tr>
+            return (debutsGrp.get(i) || '') + `<tr>
             ${celluleNom(el, i)}
             ${evals.map(e => {
               if (sansNoteEval(e)) return celluleDegres(e, el, i, () => col++); // (école : degrés seulement)
@@ -1433,6 +1502,7 @@ function htmlEleves(c) {
             <td class="case-bep" data-label="BEP">${boutonBesoin(el, 'bep')}</td>
             ${avecDisp ? `<td class="case-disp" data-label="Dispense / adapté">
               <div class="ligne-disp">
+                <span class="logo-disp ${amenagement(el)}" title="Dispense ou pratique adaptée">${iconeEcole('sante')}<span class="forme-courte">Dispense</span></span>
                 <select data-champ="amenagement" class="choix-amenagement ${amenagement(el)}" aria-label="Dispense ou pratique adaptée">${optionsAmenagement(el)}</select>
                 ${el.adapte ? `
                   <button class="badge-adapte${el.adaptation ? '' : ' sans-detail'}" data-editer-adaptation="${el.id}"
@@ -3173,6 +3243,56 @@ async function boutonVersion() {
 /* ---------- Nouveautés : montrées une fois par appareil, après une mise à jour ---------- */
 
 const NOUVEAUTES = [
+  { version: '1.96.0', titre: 'Situations différenciées : degrés automatiques en pointillés', discipline: 'eps', points: [
+    'Dans <b>📋 Degrés</b>, un degré proposé automatiquement (notes, leçons, degré de jeu) a un <b>contour en pointillés</b> ; dès que tu le choisis toi-même, les pointillés disparaissent.',
+  ] },
+  { version: '1.95.0', titre: 'Situations différenciées : les leçons comme source', discipline: 'eps', points: [
+    'Dans <b>🎯 Sur quoi se baser pour chaque thème</b>, tu peux aussi choisir une <b>colonne d’une leçon</b> : un degré 1 à 4 est repris tel quel, une médaille ou une liste devient un degré, un temps ou un nombre donne un degré selon le rang de l’élève dans la classe.',
+  ] },
+  { version: '1.94.0', titre: 'Situations différenciées : choisis la source de chaque thème', discipline: 'eps', points: [
+    'Dans <b>📋 Degrés › 🎯 Sur quoi se baser pour chaque thème</b>, choisis pour chaque thème (revers, service…) la note, la partie du barème ou la compétence d’une évaluation qui donne les premiers degrés. Tu corriges ensuite élève par élève.',
+  ] },
+  { version: '1.93.0', titre: 'Situations différenciées : appui long sur un degré', discipline: 'eps', points: [
+    'Dans <b>📋 Degrés</b>, reste appuyé sur une case : les 4 degrés s’affichent, glisse sur le bon et relâche, comme dans Notes et Leçons. « Vide » revient à ce que disent tes notes.',
+  ] },
+  { version: '1.92.0', titre: 'Situations différenciées : 4 degrés, coup droit, revers, fiches pour les tables', discipline: 'eps', points: [
+    'L’outil a sa propre famille <b>Différenciation</b>, juste après APSA dans les Outils.',
+    'Les niveaux deviennent les <b>4 degrés de maîtrise</b> du carnet (mêmes couleurs). Nouveaux thèmes <b>Coup droit</b> et <b>Revers</b> ; chaque thème a ses situations aux 4 degrés.',
+    'Choisis le <b>nombre de tables</b> à côté du nombre d’élèves par table. « 📤 Vers une leçon » envoie des <b>compétences notées de 1 à 4</b>, comme d’habitude.',
+    '<b>🖨 Fiches pour les tables (PDF)</b> : une page pour toi, puis une fiche consigne par table (deux par feuille, à couper), sans degré ni note.',
+  ] },
+  { version: '1.91.0', titre: 'Situations différenciées : tennis de table', discipline: 'eps', points: [
+    'Nouvel outil <b>🏓 Situations différenciées</b> (Outils › APSA) : l’appli lit tes notes, tes parties de barème et tes degrés de compétences en tennis de table et donne à chaque élève un niveau par thème (tenir l’échange, placer, servir, accélérer, se déplacer, effets, rôles).',
+    '<b>🧩 Groupes</b> en un bouton : par besoin, même thème pour toute la classe (3 versions selon les tables) ou matchs à thème entre tables de même niveau. Chaque groupe reçoit une situation avec son schéma.',
+    'Pour aller plus loin : corrige un niveau en touchant sa case, lis « Comment l’appli décide », marque un groupe « ✓ Réussi » pour passer au niveau suivant, « 📌 Garder ces groupes » dans la classe. Fiches à relire, tirées de documents académiques en libre accès.',
+  ] },
+  { version: '1.90.0', titre: 'Statistiques : une observation, et le PDF', points: [
+    'En bas des <b>📊 Statistiques</b>, un bloc <b>Observation</b> pour écrire ton appréciation de la classe (gardée pour chaque classe et chaque période).',
+    'Bouton <b>PDF</b> : coche les blocs à garder (chiffres clés, graphiques, carte des compétences, projet, comparaison, observation), avec ou sans les <b>noms des élèves</b>, puis aperçu, <b>Télécharger le PDF</b> ou <b>Imprimer</b>.',
+  ] },
+  { version: '1.89.0', titre: 'Notes : Préférences et Statistiques aussi à l’école', discipline: ['ecole'], points: [
+    'Onglet <b>Notes</b> : la période et le réglage des trimestres sont réunis dans le bouton <b>⚙ Préférences</b> (il rappelle la période affichée).',
+    '<b>📊 Statistiques</b> : chiffres clés, répartition, évolution, carte des compétences, progression, projet de classe et comparaison avec les classes du même niveau, avec un ⚙ pour régler les calculs.',
+  ] },
+  { version: '1.88.0', titre: 'Statistiques de la classe (version de test)', points: [
+    'Onglet <b>Notes</b> › <b>📊 Statistiques</b> : chiffres clés, répartition des notes, évolution au fil de l’année, carte des compétences, nuage de progression (début d’année → maintenant).',
+    '<b>Projet de classe</b> : l’appli propose 3 axes (les compétences les plus fragiles), tu fixes l’objectif et tu suis chaque trimestre.',
+    '<b>Comparaison</b> avec les autres classes du <b>même niveau</b> : moyenne, degrés 3-4, par compétence et par activité notées dans plusieurs classes.',
+    '<b>⚙ Réglages</b> en haut à droite de la fenêtre : « à accompagner » sous quelle moyenne ou à quel degré, écart pour « en progrès », degré compté comme acquis (pour chaque classe).',
+    'Tout est calculé par l’appli, sur l’appareil.',
+  ] },
+  { version: '1.87.0', titre: 'Notes plus simples, et des groupes faits d’après les résultats', points: [
+    'Onglet <b>Notes</b> : la période, le réglage des trimestres et « Note → degré » sont réunis dans le bouton <b>⚙ Préférences</b> (il rappelle la période affichée).',
+    '<b>⇅ Importer / exporter</b> remplace « Importer mes notes » et « Reporter mes notes sur École Directe » : touche-le, puis choisis l’un des deux.',
+    'Le bouton <b>Groupes</b> est aussi dans la grille des <b>Notes</b> (chaque onglet retient son groupement).',
+    'Dans un groupement, « <b>Faire les groupes d’après…</b> » : l’appli range les élèves d’après la moyenne, une note, une compétence ou une donnée de leçon, un groupe par degré ou en groupes de niveau. Tu peux ensuite déplacer des élèves.',
+  ] },
+  { version: '1.86.0', titre: 'Des groupes dans la classe', points: [
+    'Dans la grille des <b>Leçons</b>, sous « Chercher… », le bouton <b>⚙ Groupes</b> : crée un groupement (par exemple « Niveaux » ou « Ateliers »), nomme chaque groupe et choisis son nombre d’élèves.',
+    '<b>Glisse les photos</b> des élèves dans les groupes (ou touche un élève, puis le groupe). « Compléter les groupes au hasard » range les élèves qui restent.',
+    'Choisis ensuite le groupement dans le bouton : la grille se range <b>groupe par groupe</b>, avec un espace et le nom du groupe entre deux groupes. « Sans groupes » remet l’ordre alphabétique.',
+    '<b>Élèves › Modifier la liste</b> : un petit logo devant le choix « Dispense / adapté » (bleu si l’élève est dispensé), pour la saisie de la rentrée sur tablette.',
+  ] },
   { version: '1.85.0', titre: 'Nouveau : un carnet de SES', points: [
     'Dans <b>⚙ Réglages › Discipline</b>, un collègue de sciences économiques et sociales peut choisir <b>SES</b> (lycée : seconde, première, terminale) : appel, séances, évaluations, appréciations et barèmes propres aux SES.',
     '<b>Compétences</b> tirées des programmes officiels : compétences transversales (mobilisation des connaissances, analyse de documents, argumentation, problématique et dissertation en terminale) et savoir-faire sur les données chiffrées et les graphiques.',
@@ -3825,6 +3945,8 @@ function appliquerRechGrille(defiler) {
     th.closest('tr').classList.toggle('cache-recherche', !ok); // les autres élèves disparaissent le temps de la recherche
     if (ok) nb++;
   });
+  // Lignes de groupe (Leçons rangées par groupe) : cachées pendant une recherche.
+  document.querySelectorAll('#vue .grille tbody .ligne-groupe').forEach(tr => tr.classList.toggle('cache-recherche', mots.length > 0));
   const info = champ.parentElement.querySelector('.cherche-grille-info');
   champ.classList.toggle('sans-resultat', mots.length > 0 && !nb);
   info.textContent = !mots.length ? '' : !nb ? 'Aucun élève' : nb === 1 ? '1 élève' : `${nb} élèves`;
@@ -3927,6 +4049,8 @@ document.addEventListener('click', e => {
     case 'excel-ent': return lancer(echangeExcel);
     case 'excel-notes': return lancer(echangeExcelNotes);
     case 'vers-ecole-directe': return lancer(versEcoleDirecte);
+    case 'echanges-notes': return lancer(echangesNotes);
+    case 'statistiques': return lancer(ouvrirStatistiques);
     case 'appreciations': return lancer(() => ouvrirAppreciations());
     case 'bilan-pp': return lancer(ouvrirBilanPP);
     case 'ajout-eleve': return lancer(ajouterEleve);

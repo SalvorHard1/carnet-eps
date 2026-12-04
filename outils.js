@@ -50,6 +50,8 @@ const etatOutilsDefaut = () => ({
   natation: {}, // classeId → natation : réglages, course en cours, essais (natation.js)
   boxe: {}, // classeId → boxe française : règles, assaut en cours, assauts enregistrés (boxe.js)
   volley: {}, // classeId → volley-ball : gestes, match en cours, actions notées (volley.js)
+  differencier: {}, // classeId → situations différenciées : niveaux observés, groupes, réussites (situations.js)
+  differencierFiches: {}, // fiches et règles de match corrigées par l'enseignant (situations.js)
   volleyFiches: {}, // fiches de situation de volley corrigées par l'enseignant, pour toutes ses classes (volleysituations.js)
   ece: {}, // classeId → ECE de SVT : chrono, candidats, aides, critères (ece.js)
   ecepc: {}, // classeId → ECE de physique-chimie : grille du sujet, chrono, candidats, interventions (ecepc.js)
@@ -1480,7 +1482,7 @@ async function envoyerVersLecon(c, outilId) {
   if (!choisies.length) return toast('Aucune donnée choisie.', 'erreur');
   const nouvelId = () => 'i' + Donnees.nouvelId().slice(0, 8);
   const indicDe = col => (col.medaille ? indMedaille({ nom: col.nom })
-    : { nom: col.nom, type: col.type, ...(col.unite ? { unite: col.unite } : {}), ...(col.type === 'choix' ? { options: [...col.options] } : {}) });
+    : { nom: col.nom, type: col.type, ...(col.texte ? { texte: col.texte } : {}), ...(col.unite ? { unite: col.unite } : {}), ...(col.type === 'choix' ? { options: [...col.options] } : {}) });
 
   let seanceId;
   if (r.data.vers === 'existante') {
